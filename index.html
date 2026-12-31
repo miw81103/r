@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ARCHIVE — Digital Closet v1.1</title>
+  <title>ARCHIVE — Digital Closet v1.2</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -130,7 +130,7 @@
     <header class="sticky top-0 z-30 bg-sand/95 backdrop-blur-sm border-b border-charcoal/10 px-4 sm:px-6 h-14 flex items-center justify-between">
       <div class="flex items-baseline gap-2.5">
         <h1 class="text-base font-bold tracking-[0.16em] text-charcoal">ARCHIVE</h1>
-        <span class="text-[11px] font-medium text-muted tracking-wider">v1.1</span>
+        <span class="text-[11px] font-medium text-muted tracking-wider">v1.2</span>
       </div>
       <div class="flex items-center gap-2">
         <span id="headerSaved" class="hidden sm:inline-block text-[11px] text-muted bg-peach/50 border border-charcoal/10 px-2.5 py-1 rounded-xl">保存: —</span>
@@ -141,9 +141,8 @@
     <!-- Main Content -->
     <main class="flex-1 px-4 sm:px-6 pt-4">
 
-      <!-- ==================== TAB 1: ARCHIVE (初期画面・一覧) ==================== -->
+      <!-- ==================== TAB 1: ARCHIVE ==================== -->
       <section id="view-archive" class="view-panel active visible">
-        <!-- Category Filter Tabs -->
         <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2" id="categoryTabs">
           <button data-cat="すべて" class="cat-tab shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-medium bg-charcoal text-linen border border-charcoal transition-colors">すべて</button>
           <button data-cat="トップス" class="cat-tab shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-medium bg-linen text-charcoal border border-charcoal/15 transition-colors">トップス</button>
@@ -152,7 +151,6 @@
           <button data-cat="シューズ・小物" class="cat-tab shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-medium bg-linen text-charcoal border border-charcoal/15 transition-colors">シューズ・小物</button>
         </div>
 
-        <!-- Sort & Reorder Bar -->
         <div class="flex items-center justify-between gap-2 mt-2 mb-4">
           <div class="flex items-center gap-2">
             <label for="sortSelect" class="text-[11px] font-medium text-muted">並び替え</label>
@@ -169,10 +167,8 @@
           </button>
         </div>
 
-        <!-- Clothing Grid -->
         <div id="archiveGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4"></div>
 
-        <!-- Empty State -->
         <div id="archiveEmpty" class="hidden py-16 text-center">
           <p class="text-sm text-muted">このカテゴリにはまだ服がありません。</p>
           <button onclick="switchTab('add')" class="mt-3 px-4 py-2 rounded-xl bg-charcoal text-linen text-xs font-medium">
@@ -181,14 +177,13 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 2: OUTFITS (手動コーデ作成＆お気に入り) ==================== -->
+      <!-- ==================== TAB 2: OUTFITS ==================== -->
       <section id="view-outfits" class="view-panel space-y-4">
         <div class="flex gap-2">
           <button id="outfitSubBuild" class="flex-1 py-2 rounded-xl text-xs font-medium bg-charcoal text-linen border border-charcoal">手動で組む</button>
           <button id="outfitSubFav" class="flex-1 py-2 rounded-xl text-xs font-medium bg-linen text-charcoal border border-charcoal/15">お気に入り (<span id="favCount">0</span>)</button>
         </div>
 
-        <!-- Builder View -->
         <div id="outfitBuilderPane" class="space-y-4">
           <div class="bg-linen border border-charcoal/12 rounded-2xl p-4 space-y-3">
             <div class="flex items-center justify-between">
@@ -196,10 +191,8 @@
               <button id="clearOutfitBtn" class="text-[11px] text-muted underline underline-offset-2">リセット</button>
             </div>
 
-            <!-- Category Slots -->
             <div id="outfitSlots" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
 
-            <!-- Scene Input + Actions -->
             <div class="pt-2 border-t border-charcoal/10 space-y-2.5">
               <input id="outfitMoodInput" type="text" placeholder="シーン・気分（例：デートで着れるキレイめ）" class="w-full text-xs bg-sand/70 border border-charcoal/15 rounded-xl px-3 py-2.5 outline-none text-charcoal placeholder:text-muted/70" />
               <div class="flex gap-2">
@@ -214,7 +207,6 @@
             </div>
           </div>
 
-          <!-- Advice Result Area -->
           <div id="adviceBox" class="hidden bg-linen border border-charcoal/12 rounded-2xl p-4 space-y-2">
             <div class="flex items-center justify-between">
               <span class="text-[11px] font-bold tracking-wider uppercase text-brick">Styling Note</span>
@@ -223,7 +215,6 @@
             <div id="adviceContent" class="text-xs leading-relaxed text-charcoal whitespace-pre-wrap"></div>
           </div>
 
-          <!-- Quick Picker Drawer -->
           <div id="slotPickerBox" class="hidden bg-linen border border-charcoal/12 rounded-2xl p-4 space-y-3">
             <div class="flex items-center justify-between">
               <span id="slotPickerTitle" class="text-xs font-bold text-charcoal">アイテムを選択</span>
@@ -233,7 +224,6 @@
           </div>
         </div>
 
-        <!-- Favorites List View -->
         <div id="outfitFavPane" class="hidden space-y-3">
           <div id="favList" class="space-y-3"></div>
           <div id="favEmpty" class="hidden py-14 text-center text-sm text-muted">
@@ -242,7 +232,7 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 3: IDEAS (シーン別・自動コーデ提案) ==================== -->
+      <!-- ==================== TAB 3: IDEAS ==================== -->
       <section id="view-ideas" class="view-panel space-y-4">
         <div class="bg-linen border border-charcoal/12 rounded-2xl p-4 space-y-3">
           <div class="flex items-center justify-between">
@@ -250,7 +240,6 @@
             <button id="clearSuggestionsBtn" class="text-[11px] text-muted underline underline-offset-2">履歴をクリア</button>
           </div>
 
-          <!-- Scene Selector Pills -->
           <div class="flex flex-wrap gap-2" id="scenePills">
             <button type="button" data-scene="デート・キレイめ" class="scene-pill px-3 py-1.5 rounded-xl text-xs font-medium bg-charcoal text-linen border border-charcoal transition-colors">デート・キレイめ</button>
             <button type="button" data-scene="通学・普段着" class="scene-pill px-3 py-1.5 rounded-xl text-xs font-medium bg-sand/70 text-charcoal border border-charcoal/15 transition-colors">通学・普段着</button>
@@ -258,7 +247,6 @@
             <button type="button" data-scene="おまかせ" class="scene-pill px-3 py-1.5 rounded-xl text-xs font-medium bg-sand/70 text-charcoal border border-charcoal/15 transition-colors">おまかせ</button>
           </div>
 
-          <!-- Custom Scene Input -->
           <input id="ideasMoodInput" type="text" placeholder="自由入力（例：黒をベースに大人っぽく）" class="w-full text-xs bg-sand/70 border border-charcoal/15 rounded-xl px-3 py-2.5 outline-none text-charcoal placeholder:text-muted/70" />
 
           <div class="flex gap-2">
@@ -269,17 +257,16 @@
               別の案
             </button>
           </div>
-          <p class="text-[10px] text-muted">手持ち服から2〜3パターンを自動で組み立てます。生成した提案はそのまま保存され、ワンタップでお気に入り登録できます。</p>
+          <p class="text-[10px] text-muted">手持ち服から2〜3パターンを自動で組み立てます。APIキー未設定でもローカル提案で動作します。</p>
         </div>
 
-        <!-- Generated Proposal Cards -->
         <div id="suggestionsList" class="space-y-3"></div>
         <div id="suggestionsEmpty" class="hidden py-12 text-center text-xs text-muted">
           「提案を生成」を押すと、手持ちの服から自動でコーデが組まれます。
         </div>
       </section>
 
-      <!-- ==================== TAB 4: ADD (新しい服の追加) ==================== -->
+      <!-- ==================== TAB 4: ADD ==================== -->
       <section id="view-add" class="view-panel">
         <div class="bg-linen border border-charcoal/12 rounded-2xl p-4 sm:p-5 space-y-4">
           <div class="flex items-center justify-between">
@@ -287,7 +274,6 @@
             <span id="addEditBadge" class="hidden text-[10px] font-medium px-2 py-0.5 rounded-full bg-terracotta text-linen">編集モード</span>
           </div>
 
-          <!-- Photos Row -->
           <div class="grid grid-cols-2 gap-3">
             <label class="cursor-pointer block">
               <input id="itemPhotoInput" type="file" accept="image/*" class="hidden" />
@@ -312,7 +298,6 @@
             タグを自動解析して入力
           </button>
 
-          <!-- Form Fields -->
           <form id="addItemForm" class="space-y-3 pt-1">
             <input type="hidden" id="editItemId" value="" />
             <div class="grid grid-cols-2 gap-3">
@@ -391,16 +376,14 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 5: NOTES (統計・買い足し相談・設定) ==================== -->
+      <!-- ==================== TAB 5: NOTES ==================== -->
       <section id="view-notes" class="view-panel space-y-4">
-        <!-- Balance Summary -->
         <div class="bg-linen border border-charcoal/12 rounded-2xl p-4 space-y-3">
           <h2 class="text-xs font-bold tracking-wider uppercase text-charcoal">Closet Balance</h2>
           <div id="balanceBars" class="space-y-2.5"></div>
           <div id="colorChips" class="flex flex-wrap gap-1.5 pt-2 border-t border-charcoal/10"></div>
         </div>
 
-        <!-- Shopping Consultation -->
         <div class="bg-linen border border-charcoal/12 rounded-2xl p-4 space-y-3">
           <h2 class="text-xs font-bold tracking-wider uppercase text-charcoal">Shopping Note</h2>
           <p class="text-[11px] text-muted">手持ちの服と色の偏りから、次に買い足すべきアイテムを相談できます。</p>
@@ -409,11 +392,10 @@
           <div id="shoppingResult" class="hidden text-xs leading-relaxed text-charcoal bg-sand/60 border border-charcoal/10 rounded-xl p-3 whitespace-pre-wrap"></div>
         </div>
 
-        <!-- Settings, Save Status & Backup -->
         <div class="bg-linen border border-charcoal/12 rounded-2xl p-4 space-y-3">
           <div class="flex items-center justify-between">
             <h2 class="text-xs font-bold tracking-wider uppercase text-charcoal">Settings</h2>
-            <span class="text-[10px] font-medium text-muted">v1.1 / schemaVersion: 2</span>
+            <span class="text-[10px] font-medium text-muted">v1.2 / schemaVersion: 2</span>
           </div>
 
           <div class="bg-sand/60 border border-charcoal/10 rounded-xl px-3 py-2.5 text-[11px] text-charcoal flex flex-wrap gap-x-4 gap-y-1">
@@ -422,19 +404,41 @@
             <span>最終保存: <strong id="statLastSaved">—</strong></span>
           </div>
 
+          <!-- API Key (masked display + localStorage) -->
           <div class="space-y-1.5">
             <label for="apiKeyInput" class="block text-[11px] font-medium text-muted">Gemini API Key（この端末のブラウザのみに保存）</label>
             <div class="flex gap-2">
-              <input id="apiKeyInput" type="password" placeholder="AIza..." class="flex-1 text-xs bg-sand/60 border border-charcoal/15 rounded-xl px-3 py-2 outline-none" />
-              <button id="saveApiKeyBtn" class="px-4 py-2 rounded-xl bg-charcoal text-linen text-xs font-medium">保存</button>
+              <input id="apiKeyInput" type="password" placeholder="APIキーを入力" autocomplete="off" class="flex-1 text-xs bg-sand/60 border border-charcoal/15 rounded-xl px-3 py-2 outline-none" />
+              <button id="toggleApiKeyVisBtn" type="button" class="px-3 py-2 rounded-xl border border-charcoal/15 bg-sand/60 text-xs text-charcoal">表示</button>
+              <button id="saveApiKeyBtn" type="button" class="px-4 py-2 rounded-xl bg-charcoal text-linen text-xs font-medium">保存</button>
             </div>
             <p id="apiKeyStatus" class="text-[10px] text-muted">未設定（手動登録・並び替え・自動提案・お気に入り保存はそのまま使えます）</p>
           </div>
 
+          <!-- Gemini Model Selector + ListModels Discovery -->
+          <div class="space-y-1.5 pt-2 border-t border-charcoal/10">
+            <div class="flex items-center justify-between gap-2">
+              <label for="geminiModelSelect" class="text-[11px] font-medium text-muted">Gemini モデル</label>
+              <button id="listModelsBtn" type="button" class="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-peach/70 border border-charcoal/15 text-charcoal">
+                モデル一覧を自動取得 (ListModels)
+              </button>
+            </div>
+            <div class="flex gap-2">
+              <select id="geminiModelSelect" class="flex-1 text-xs bg-sand/60 border border-charcoal/15 rounded-xl px-3 py-2 outline-none text-charcoal">
+                <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+                <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
+                <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+              </select>
+              <input id="geminiModelCustom" type="text" placeholder="手動指定（任意）" class="w-36 sm:w-44 text-xs bg-sand/60 border border-charcoal/15 rounded-xl px-2.5 py-2 outline-none" />
+            </div>
+            <p id="modelStatus" class="text-[10px] text-muted">現在のモデル: gemini-2.5-flash（404時は自動フォールバック）</p>
+          </div>
+
+          <!-- JSON Backup -->
           <div class="pt-3 border-t border-charcoal/10 space-y-2">
             <p class="text-[11px] font-medium text-muted">データバックアップ（JSON）</p>
             <div class="grid grid-cols-2 gap-2">
-              <button id="exportJsonBtn" class="py-2 rounded-xl border border-charcoal/15 bg-sand/60 text-xs font-medium text-charcoal">書き出し (Export)</button>
+              <button id="exportJsonBtn" type="button" class="py-2 rounded-xl border border-charcoal/15 bg-sand/60 text-xs font-medium text-charcoal">書き出し (Export)</button>
               <label class="py-2 rounded-xl border border-charcoal/15 bg-sand/60 text-xs font-medium text-charcoal text-center cursor-pointer">
                 読み込み (Import)
                 <input id="importJsonInput" type="file" accept="application/json" class="hidden" />
@@ -447,7 +451,7 @@
     </main>
   </div>
 
-  <!-- Bottom Flat-Icon Dock (5 Tabs: Archive / Outfits / Ideas / Add / Notes) -->
+  <!-- Bottom Flat-Icon Dock (5 Tabs) -->
   <nav class="bottom-dock fixed bottom-0 left-0 right-0 z-40 bg-sand/95 backdrop-blur-sm border-t border-charcoal/10 px-2 pt-2.5">
     <div class="max-w-lg mx-auto grid grid-cols-5 gap-1.5">
       <button data-tab="archive" class="nav-btn flex flex-col items-center gap-1 group">
@@ -487,7 +491,7 @@
     </div>
   </nav>
 
-  <!-- Item Detail Modal -->
+  <!-- Item Detail Modal (includes direct Photo Replace) -->
   <div id="detailModal" class="modal-backdrop fixed inset-0 z-50 bg-charcoal/40 flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="modal-sheet w-full max-w-lg bg-linen rounded-t-3xl sm:rounded-3xl border border-charcoal/10 max-h-[90vh] overflow-y-auto p-5 space-y-4">
       <div class="flex items-start justify-between gap-3">
@@ -496,10 +500,18 @@
           <h3 id="dBrand" class="text-xs font-bold tracking-wider text-muted"></h3>
           <p id="dName" class="text-base font-bold text-charcoal"></p>
         </div>
-        <button id="closeDetailBtn" class="w-8 h-8 rounded-full bg-sand flex items-center justify-center text-charcoal font-bold text-sm">×</button>
+        <button id="closeDetailBtn" type="button" class="w-8 h-8 rounded-full bg-sand flex items-center justify-center text-charcoal font-bold text-sm">×</button>
       </div>
 
       <div id="dImageWrap" class="aspect-[4/3] w-full rounded-2xl bg-sand border border-charcoal/10 overflow-hidden flex items-center justify-center"></div>
+
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[11px] text-muted">写真を差し替えると即座に保存されます</span>
+        <label class="px-3 py-1.5 rounded-xl bg-peach/80 border border-charcoal/15 text-xs font-medium text-charcoal cursor-pointer">
+          写真を変更
+          <input id="replacePhotoInput" type="file" accept="image/*" class="hidden" />
+        </label>
+      </div>
 
       <div class="grid grid-cols-2 gap-2.5 text-xs">
         <div class="bg-sand/60 rounded-xl p-2.5">
@@ -536,8 +548,8 @@
       </div>
 
       <div class="flex gap-2 pt-1">
-        <button id="editItemBtn" class="flex-1 py-2.5 rounded-xl bg-charcoal text-linen text-xs font-medium">編集する</button>
-        <button id="deleteItemBtn" class="px-4 py-2.5 rounded-xl border border-brick/40 text-brick text-xs font-medium">削除</button>
+        <button id="editItemBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-charcoal text-linen text-xs font-medium">編集する</button>
+        <button id="deleteItemBtn" type="button" class="px-4 py-2.5 rounded-xl border border-brick/40 text-brick text-xs font-medium">削除</button>
       </div>
     </div>
   </div>
@@ -555,27 +567,30 @@
         <textarea id="favNoteInput" rows="2" placeholder="黒スラックスと合わせて引き締める" class="w-full text-xs bg-sand/60 border border-charcoal/15 rounded-xl px-3 py-2 outline-none resize-none"></textarea>
       </div>
       <div class="flex gap-2 pt-1">
-        <button id="confirmFavSaveBtn" class="flex-1 py-2.5 rounded-xl bg-brick text-linen text-xs font-medium">保存する</button>
-        <button onclick="closeModal('favSaveModal')" class="px-4 py-2.5 rounded-xl border border-charcoal/15 text-xs text-muted">キャンセル</button>
+        <button id="confirmFavSaveBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-brick text-linen text-xs font-medium">保存する</button>
+        <button onclick="closeModal('favSaveModal')" type="button" class="px-4 py-2.5 rounded-xl border border-charcoal/15 text-xs text-muted">キャンセル</button>
       </div>
     </div>
   </div>
 
   <!-- Custom Toast -->
-  <div id="toast" class="fixed bottom-24 left-1/2 z-[60] bg-charcoal text-linen text-xs font-medium px-4 py-2.5 rounded-full whitespace-nowrap"></div>
+  <div id="toast" class="fixed bottom-24 left-1/2 z-[60] bg-charcoal text-linen text-xs font-medium px-4 py-2.5 rounded-full whitespace-nowrap max-w-[92vw] overflow-hidden text-ellipsis"></div>
 
   <script>
     // =========================================================================
-    // ARCHIVE v1.1 — Digital Closet Web App
+    // ARCHIVE v1.2 — Digital Closet Web App
     // Schema Version: 2 (IndexedDB: archive_closet_db)
+    // Legacy Migration: ArchiveClosetDB -> archive_closet_db
     // =========================================================================
 
     const SCHEMA_VERSION = 2;
     const DB_NAME = 'archive_closet_db';
+    const LEGACY_DB_NAME = 'ArchiveClosetDB';
     const API_KEY_STORAGE = 'archive_gemini_api_key';
+    const MODEL_STORAGE = 'archive_gemini_model';
     const LAST_SAVED_STORAGE = 'archive_last_saved';
+    const DEFAULT_MODEL = 'gemini-2.5-flash';
 
-    // Lightweight inline SVG placeholder for the initial BEN DAVIS sweatshirt
     const SAMPLE_SWEAT_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent(`
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
         <rect width="400" height="400" fill="#EADED4"/>
@@ -590,7 +605,6 @@
       </svg>
     `);
 
-    // Initial required item
     const INITIAL_ITEMS = [
       {
         id: '001',
@@ -618,11 +632,12 @@
       'シューズ・小物': 'bg-mocha/85',
     };
 
-    // In-memory state
+    // State
     let db = null;
     let items = [];
     let outfits = [];
     let suggestions = [];
+    let sessionModelsCache = null; // Cached per session for ListModels fallback
     let currentCategory = 'すべて';
     let currentSort = 'manual';
     let currentScene = 'デート・キレイめ';
@@ -642,7 +657,7 @@
     let pendingTagPhoto = '';
 
     // -------------------------------------------------------------------------
-    // Toast & Save Status Helpers
+    // Toast & Save Status
     // -------------------------------------------------------------------------
     let toastTimer = null;
     function showToast(msg) {
@@ -650,7 +665,7 @@
       el.textContent = msg;
       el.classList.add('show');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
     }
 
     function markSaved() {
@@ -672,7 +687,7 @@
     }
 
     // -------------------------------------------------------------------------
-    // IndexedDB Wrapper (archive_closet_db / version: 2)
+    // IndexedDB + Legacy Migration
     // -------------------------------------------------------------------------
     function openDB() {
       return new Promise((resolve, reject) => {
@@ -695,6 +710,48 @@
         };
         req.onsuccess = (e) => resolve(e.target.result);
         req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function readLegacyDB() {
+      return new Promise((resolve) => {
+        if (!('indexedDB' in window)) return resolve(null);
+        try {
+          const req = indexedDB.open(LEGACY_DB_NAME);
+          req.onerror = () => resolve(null);
+          req.onsuccess = (e) => {
+            const leg = e.target.result;
+            const stores = Array.from(leg.objectStoreNames);
+            if (!stores.length) {
+              leg.close();
+              return resolve(null);
+            }
+            const out = { items: [], outfits: [], suggestions: [] };
+            const tx = leg.transaction(stores, 'readonly');
+            let pending = stores.length;
+            stores.forEach((name) => {
+              const r = tx.objectStore(name).getAll();
+              r.onsuccess = () => {
+                const rows = r.result || [];
+                if (name === 'items') out.items = rows;
+                else if (name === 'outfits' || name === 'favorites') out.outfits.push(...rows);
+                else if (name === 'suggestions') out.suggestions = rows;
+                if (--pending === 0) {
+                  leg.close();
+                  resolve(out);
+                }
+              };
+              r.onerror = () => {
+                if (--pending === 0) {
+                  leg.close();
+                  resolve(out);
+                }
+              };
+            });
+          };
+        } catch (_) {
+          resolve(null);
+        }
       });
     }
 
@@ -748,7 +805,7 @@
     }
 
     // -------------------------------------------------------------------------
-    // Image Compression via HTML Canvas (max 1000px, JPEG 0.8)
+    // Image Compression via HTML Canvas
     // -------------------------------------------------------------------------
     function compressImage(file, maxSize = 1000, quality = 0.8) {
       return new Promise((resolve, reject) => {
@@ -780,16 +837,119 @@
     }
 
     // -------------------------------------------------------------------------
-    // Gemini API Integration (localStorage key only)
+    // Gemini API Key, Model Discovery & 404 Fallback Engine
     // -------------------------------------------------------------------------
     function getApiKey() {
       return (localStorage.getItem(API_KEY_STORAGE) || '').trim();
     }
 
-    async function callGemini(parts, jsonMode = false) {
+    function normalizeModelName(raw) {
+      return (raw || '').trim().replace(/^models\//i, '');
+    }
+
+    function getConfiguredModel() {
+      const custom = normalizeModelName(document.getElementById('geminiModelCustom')?.value || '');
+      if (custom) return custom;
+      const saved = normalizeModelName(localStorage.getItem(MODEL_STORAGE) || '');
+      return saved || DEFAULT_MODEL;
+    }
+
+    function setModelStatus(msg) {
+      const el = document.getElementById('modelStatus');
+      if (el) el.textContent = msg;
+    }
+
+    function maskKey(key) {
+      if (!key) return '';
+      if (key.length <= 8) return '••••••••';
+      return `${key.slice(0, 4)}••••${key.slice(-4)}`;
+    }
+
+    function updateApiKeyUI(revealed = false) {
+      const key = getApiKey();
+      const input = document.getElementById('apiKeyInput');
+      const status = document.getElementById('apiKeyStatus');
+      const toggleBtn = document.getElementById('toggleApiKeyVisBtn');
+      if (!key) {
+        input.value = '';
+        input.type = 'password';
+        toggleBtn.textContent = '表示';
+        status.textContent = '未設定（手動登録・並び替え・自動提案・お気に入り保存はそのまま使えます）';
+        return;
+      }
+      if (revealed) {
+        input.type = 'text';
+        input.value = key;
+        toggleBtn.textContent = '隠す';
+      } else {
+        input.type = 'password';
+        input.value = key;
+        toggleBtn.textContent = '表示';
+      }
+      status.textContent = `設定済み（${maskKey(key)} / 端末内localStorage保存）`;
+    }
+
+    function pickBestModelFromList(models) {
+      const supported = (models || []).filter((m) =>
+        Array.isArray(m.supportedGenerationMethods) &&
+        m.supportedGenerationMethods.includes('generateContent')
+      );
+      if (!supported.length) return null;
+
+      const score = (m) => {
+        const name = (m.name || '').toLowerCase();
+        if (!name.includes('gemini')) return -100;
+        let s = 0;
+        if (name.includes('2.5')) s += 40;
+        if (name.includes('2.0')) s += 30;
+        if (name.includes('flash')) s += 25;
+        if (!name.includes('lite')) s += 5;
+        if (name.includes('exp') || name.includes('preview')) s -= 10;
+        if (name.includes('deprecated') || name.includes('1.0') || name.includes('pro-vision')) s -= 50;
+        return s;
+      };
+
+      supported.sort((a, b) => score(b) - score(a));
+      return normalizeModelName(supported[0].name);
+    }
+
+    async function fetchAvailableModels(forceRefresh = false) {
       const key = getApiKey();
       if (!key) throw new Error('NO_API_KEY');
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
+      if (sessionModelsCache && !forceRefresh) return sessionModelsCache;
+
+      const endpoints = [
+        `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`,
+        `https://generativelanguage.googleapis.com/v1/models?key=${encodeURIComponent(key)}`,
+      ];
+
+      let lastErr = null;
+      for (const url of endpoints) {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) {
+            lastErr = new Error(`ListModels HTTP ${res.status}`);
+            continue;
+          }
+          const data = await res.json();
+          const list = (data.models || []).filter((m) =>
+            Array.isArray(m.supportedGenerationMethods) &&
+            m.supportedGenerationMethods.includes('generateContent')
+          );
+          if (list.length > 0) {
+            sessionModelsCache = list;
+            return list;
+          }
+        } catch (e) {
+          lastErr = e;
+        }
+      }
+      throw lastErr || new Error('利用可能なモデル一覧を取得できませんでした');
+    }
+
+    async function tryGenerateContent(apiVersion, model, parts, jsonMode) {
+      const key = getApiKey();
+      const url = `https://generativelanguage.googleapis.com/${apiVersion}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
       const payload = { contents: [{ parts }] };
       if (jsonMode) {
         payload.generationConfig = { responseMimeType: 'application/json' };
@@ -799,11 +959,107 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      if (!res.ok) throw new Error(`APIエラー (${res.status})`);
-      const data = await res.json();
-      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (!text) throw new Error('応答が空でした');
-      return text;
+      let errMsg = '';
+      if (!res.ok) {
+        try {
+          const errJson = await res.json();
+          errMsg = errJson?.error?.message || '';
+        } catch (_) {}
+      }
+      return { ok: res.ok, status: res.status, errMsg, data: res.ok ? await res.json() : null };
+    }
+
+    async function callGeminiWithFallback(parts, jsonMode = false) {
+      const key = getApiKey();
+      if (!key) throw new Error('NO_API_KEY');
+
+      const primaryModel = getConfiguredModel();
+      const tried = [];
+
+      // 1. Primary model on v1beta
+      tried.push(`v1beta/${primaryModel}`);
+      let res = await tryGenerateContent('v1beta', primaryModel, parts, jsonMode);
+      if (res.ok) {
+        const text = res.data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (text) return text;
+      }
+
+      // 2. On 404, query ListModels (cached per session), pick best model, retry v1beta then v1
+      if (res.status === 404) {
+        let discoveredModel = null;
+        try {
+          const models = await fetchAvailableModels(false);
+          discoveredModel = pickBestModelFromList(models);
+          populateModelSelect(models, discoveredModel || primaryModel);
+        } catch (_) {}
+
+        const candidates = [];
+        if (discoveredModel && discoveredModel !== primaryModel) candidates.push(discoveredModel);
+        if (primaryModel !== 'gemini-2.5-flash') candidates.push('gemini-2.5-flash');
+        if (primaryModel !== 'gemini-2.5-flash-lite') candidates.push('gemini-2.5-flash-lite');
+
+        for (const cand of candidates) {
+          tried.push(`v1beta/${cand}`);
+          res = await tryGenerateContent('v1beta', cand, parts, jsonMode);
+          if (res.ok) {
+            localStorage.setItem(MODEL_STORAGE, cand);
+            syncModelUI(cand);
+            setModelStatus(`自動切替済み: ${cand}（前回404から復旧）`);
+            const text = res.data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (text) return text;
+          }
+        }
+
+        // 3. Try v1 endpoint for primary and best discovered model
+        const v1Targets = discoveredModel && discoveredModel !== primaryModel
+          ? [primaryModel, discoveredModel]
+          : [primaryModel];
+        for (const target of v1Targets) {
+          tried.push(`v1/${target}`);
+          res = await tryGenerateContent('v1', target, parts, jsonMode);
+          if (res.ok) {
+            localStorage.setItem(MODEL_STORAGE, target);
+            syncModelUI(target);
+            setModelStatus(`自動切替済み: v1/${target}（前回404から復旧）`);
+            const text = res.data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (text) return text;
+          }
+        }
+      }
+
+      const shortMsg = (res.errMsg || 'モデルまたはエンドポイントが見つかりません').slice(0, 110);
+      throw new Error(`APIエラー (${res.status}) / 試行: ${tried.join(', ')} / ${shortMsg}`);
+    }
+
+    function populateModelSelect(models, selectedModel) {
+      const select = document.getElementById('geminiModelSelect');
+      if (!select || !Array.isArray(models) || !models.length) return;
+      const names = models.map((m) => normalizeModelName(m.name)).filter(Boolean);
+      const current = normalizeModelName(selectedModel) || getConfiguredModel();
+      if (!names.includes(current)) names.unshift(current);
+      select.innerHTML = names.map((n) => `<option value="${n}">${n}</option>`).join('');
+      select.value = current;
+    }
+
+    function syncModelUI(modelName) {
+      const clean = normalizeModelName(modelName) || DEFAULT_MODEL;
+      const select = document.getElementById('geminiModelSelect');
+      if (select) {
+        if (!Array.from(select.options).some((o) => o.value === clean)) {
+          const opt = document.createElement('option');
+          opt.value = clean;
+          opt.textContent = clean;
+          select.appendChild(opt);
+        }
+        select.value = clean;
+      }
+      setModelStatus(`現在のモデル: ${clean}（404時は自動フォールバック）`);
+    }
+
+    function parseJsonLoose(raw) {
+      const trimmed = (raw || '').trim();
+      const fenced = trimmed.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '');
+      return JSON.parse(fenced);
     }
 
     // -------------------------------------------------------------------------
@@ -951,7 +1207,7 @@
     }
 
     // -------------------------------------------------------------------------
-    // Item Detail / Edit / Delete
+    // Item Detail / Direct Photo Replace / Edit / Delete
     // -------------------------------------------------------------------------
     function openItemDetail(id) {
       const item = items.find((x) => x.id === id);
@@ -1016,7 +1272,7 @@
     }
 
     // -------------------------------------------------------------------------
-    // Tab 2: Outfits (Manual Builder & Favorites)
+    // Tab 2: Outfits
     // -------------------------------------------------------------------------
     function renderOutfitSlots() {
       const container = document.getElementById('outfitSlots');
@@ -1187,8 +1443,8 @@
 ]
 手持ち服:
 ${JSON.stringify(closetData)}`;
-          const raw = await callGemini([{ text: prompt }], true);
-          const parsed = JSON.parse(raw);
+          const raw = await callGeminiWithFallback([{ text: prompt }], true);
+          const parsed = parseJsonLoose(raw);
           if (Array.isArray(parsed) && parsed.length > 0) {
             generated = parsed.map((p, idx) => ({
               id: `sug_${Date.now()}_${idx}`,
@@ -1200,8 +1456,8 @@ ${JSON.stringify(closetData)}`;
             })).filter((p) => p.itemIds.length > 0);
           }
         }
-      } catch (e) {
-        // Fallback to local smart shuffle seamlessly
+      } catch (err) {
+        showToast(`APIフォールバック（ローカル提案）: ${err.message.slice(0, 60)}`);
       }
 
       if (generated.length === 0) {
@@ -1323,7 +1579,6 @@ ${JSON.stringify(closetData)}`;
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
       });
 
-      // Category filter tabs
       document.querySelectorAll('.cat-tab').forEach((btn) => {
         btn.addEventListener('click', () => {
           currentCategory = btn.dataset.cat;
@@ -1337,7 +1592,6 @@ ${JSON.stringify(closetData)}`;
         });
       });
 
-      // Sort & reorder
       document.getElementById('sortSelect').addEventListener('change', (e) => {
         currentSort = e.target.value;
         if (currentSort !== 'manual' && reorderMode) {
@@ -1357,11 +1611,30 @@ ${JSON.stringify(closetData)}`;
         renderArchive();
       });
 
-      // Detail modal
+      // Detail modal + direct photo replace
       document.getElementById('closeDetailBtn').addEventListener('click', () => closeModal('detailModal'));
       document.getElementById('detailModal').addEventListener('click', (e) => {
         if (e.target.id === 'detailModal') closeModal('detailModal');
       });
+      document.getElementById('replacePhotoInput').addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file || !selectedDetailId) return;
+        const item = items.find((x) => x.id === selectedDetailId);
+        if (!item) return;
+        try {
+          const compressed = await compressImage(file, 1000, 0.8);
+          item.image = compressed;
+          await dbPut('items', item);
+          document.getElementById('dImageWrap').innerHTML = `<img src="${item.image}" alt="${item.name}" class="w-full h-full object-contain bg-[#EADED4]" />`;
+          renderArchive();
+          showToast('写真を変更して保存しました');
+        } catch (_) {
+          showToast('写真の読み込みに失敗しました');
+        } finally {
+          e.target.value = '';
+        }
+      });
+
       document.getElementById('editItemBtn').addEventListener('click', () => {
         if (selectedDetailId) loadItemIntoEditForm(selectedDetailId);
       });
@@ -1396,7 +1669,6 @@ ${JSON.stringify(closetData)}`;
         renderOutfitSlots();
       });
 
-      // Save favorite outfit
       document.getElementById('saveFavoriteBtn').addEventListener('click', () => {
         const picked = Object.values(outfitSelection).filter(Boolean);
         if (picked.length === 0) {
@@ -1428,7 +1700,6 @@ ${JSON.stringify(closetData)}`;
         showToast('お気に入りに保存しました');
       });
 
-      // Outfit advice
       document.getElementById('getAdviceBtn').addEventListener('click', async () => {
         const box = document.getElementById('adviceBox');
         const content = document.getElementById('adviceContent');
@@ -1465,7 +1736,7 @@ ${pickedSummary}
 ${closetSummary}
 
 色バランス、季節感、シルエットの観点から、良い点と具体的な改善提案をまとめてください。`;
-          const text = await callGemini([{ text: prompt }]);
+          const text = await callGeminiWithFallback([{ text: prompt }]);
           lastAdvice = text;
           content.textContent = text;
         } catch (err) {
@@ -1473,7 +1744,7 @@ ${closetSummary}
         }
       });
 
-      // Ideas tab controls
+      // Ideas tab
       document.querySelectorAll('.scene-pill').forEach((pill) => {
         pill.addEventListener('click', () => {
           currentScene = pill.dataset.scene;
@@ -1494,7 +1765,7 @@ ${closetSummary}
         showToast('提案履歴をクリアしました');
       });
 
-      // Photo uploads (HTML Canvas resize + JPEG compression)
+      // Photo uploads
       document.getElementById('itemPhotoInput').addEventListener('change', async (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
@@ -1509,7 +1780,7 @@ ${closetSummary}
         document.getElementById('tagPhotoPreview').innerHTML = `<img src="${pendingTagPhoto}" class="w-full h-full object-cover rounded-xl" />`;
       });
 
-      // Tag analysis via Gemini API
+      // Tag analysis via Gemini API with fallback
       document.getElementById('analyzeTagBtn').addEventListener('click', async () => {
         if (!pendingTagPhoto) {
           showToast('洗濯タグの写真を先に選択してください');
@@ -1539,11 +1810,11 @@ ${closetSummary}
   "taste": "",
   "care": ""
 }`;
-          const raw = await callGemini([
+          const raw = await callGeminiWithFallback([
             { text: prompt },
             { inlineData: { mimeType: 'image/jpeg', data: base64Data } },
           ], true);
-          const parsed = JSON.parse(raw);
+          const parsed = parseJsonLoose(raw);
           if (parsed.category) document.getElementById('fCategory').value = parsed.category;
           if (parsed.subcategory) document.getElementById('fSubcategory').value = parsed.subcategory;
           if (parsed.brand) document.getElementById('fBrand').value = parsed.brand;
@@ -1557,7 +1828,7 @@ ${closetSummary}
           if (parsed.care) document.getElementById('fCare').value = parsed.care;
           showToast('タグから自動入力しました');
         } catch (err) {
-          showToast(`解析エラー: ${err.message}`);
+          showToast(err.message);
         } finally {
           btn.textContent = original;
           btn.disabled = false;
@@ -1618,23 +1889,74 @@ ${closetSummary}
         try {
           const closetSummary = items.map((i) => `・[${i.category}] ${i.brand} ${i.name}（色:${i.color} / 季節:${i.season}）`).join('\n');
           const prompt = `以下はユーザーの手持ちクローゼットです。\n${closetSummary}\n\n質問: ${q || '次に買い足すべき服を優先度順に2〜3点提案してください。'}\n自然な日本語で簡潔にアドバイスしてください。`;
-          resBox.textContent = await callGemini([{ text: prompt }]);
+          resBox.textContent = await callGeminiWithFallback([{ text: prompt }]);
         } catch (err) {
           resBox.textContent = `取得できませんでした: ${err.message}`;
         }
       });
 
-      // API Key settings (localStorage only)
+      // API Key controls
+      let apiKeyRevealed = false;
+      document.getElementById('toggleApiKeyVisBtn').addEventListener('click', () => {
+        apiKeyRevealed = !apiKeyRevealed;
+        updateApiKeyUI(apiKeyRevealed);
+      });
+
       document.getElementById('saveApiKeyBtn').addEventListener('click', () => {
         const val = document.getElementById('apiKeyInput').value.trim();
+        sessionModelsCache = null;
         if (val) {
           localStorage.setItem(API_KEY_STORAGE, val);
-          document.getElementById('apiKeyStatus').textContent = '設定済み（この端末のブラウザにのみ保存されています）';
+          apiKeyRevealed = false;
+          updateApiKeyUI(false);
           showToast('APIキーを保存しました');
         } else {
           localStorage.removeItem(API_KEY_STORAGE);
-          document.getElementById('apiKeyStatus').textContent = '未設定（手動登録・並び替え・自動提案・お気に入り保存はそのまま使えます）';
+          apiKeyRevealed = false;
+          updateApiKeyUI(false);
           showToast('APIキーをクリアしました');
+        }
+      });
+
+      // Model selector & ListModels
+      document.getElementById('geminiModelSelect').addEventListener('change', (e) => {
+        const m = normalizeModelName(e.target.value);
+        document.getElementById('geminiModelCustom').value = '';
+        localStorage.setItem(MODEL_STORAGE, m);
+        syncModelUI(m);
+        showToast(`モデルを ${m} に保存しました`);
+      });
+
+      document.getElementById('geminiModelCustom').addEventListener('change', (e) => {
+        const m = normalizeModelName(e.target.value);
+        if (!m) return;
+        localStorage.setItem(MODEL_STORAGE, m);
+        syncModelUI(m);
+        showToast(`モデルを ${m} に保存しました`);
+      });
+
+      document.getElementById('listModelsBtn').addEventListener('click', async () => {
+        if (!getApiKey()) {
+          showToast('先に Gemini API Key を保存してください');
+          return;
+        }
+        const btn = document.getElementById('listModelsBtn');
+        const prev = btn.textContent;
+        btn.textContent = '取得中...';
+        btn.disabled = true;
+        try {
+          const models = await fetchAvailableModels(true);
+          const best = pickBestModelFromList(models) || DEFAULT_MODEL;
+          populateModelSelect(models, best);
+          localStorage.setItem(MODEL_STORAGE, best);
+          syncModelUI(best);
+          showToast(`${models.length}件のモデルを取得し ${best} を選択しました`);
+        } catch (err) {
+          setModelStatus(`ListModels失敗: ${err.message}`);
+          showToast(`取得失敗: ${err.message}`);
+        } finally {
+          btn.textContent = prev;
+          btn.disabled = false;
         }
       });
 
@@ -1689,7 +2011,7 @@ ${closetSummary}
     }
 
     // -------------------------------------------------------------------------
-    // App Initialization
+    // App Initialization + Legacy DB Migration
     // -------------------------------------------------------------------------
     async function init() {
       try {
@@ -1697,22 +2019,34 @@ ${closetSummary}
         items = await dbGetAll('items');
         outfits = await dbGetAll('outfits');
         suggestions = await dbGetAll('suggestions');
-      } catch (e) {
+
+        // Migrate from legacy ArchiveClosetDB if target stores are empty
+        if (items.length === 0 && outfits.length === 0) {
+          const legacy = await readLegacyDB();
+          if (legacy && (legacy.items.length > 0 || legacy.outfits.length > 0)) {
+            items = legacy.items;
+            outfits = legacy.outfits;
+            suggestions = legacy.suggestions || [];
+            for (const it of items) await dbPut('items', it);
+            for (const fv of outfits) await dbPut('outfits', fv);
+            for (const sg of suggestions) await dbPut('suggestions', sg);
+            showToast('旧DBからデータを移行しました');
+          }
+        }
+      } catch (_) {
         items = [];
         outfits = [];
         suggestions = [];
       }
 
+      // Insert initial sample only when DB has no items at all
       if (items.length === 0) {
         items = [...INITIAL_ITEMS];
         for (const it of items) await dbPut('items', it);
       }
 
-      const savedKey = getApiKey();
-      if (savedKey) {
-        document.getElementById('apiKeyInput').value = savedKey;
-        document.getElementById('apiKeyStatus').textContent = '設定済み（この端末のブラウザにのみ保存されています）';
-      }
+      updateApiKeyUI(false);
+      syncModelUI(getConfiguredModel());
 
       bindEvents();
       renderArchive();
