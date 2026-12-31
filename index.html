@@ -1,0 +1,1729 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ARCHIVE — Digital Closet v1.1</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            sand: '#F5EAE2',
+            peach: '#EAD1C1',
+            linen: '#FBF6F2',
+            charcoal: '#1E1B18',
+            muted: '#6E655E',
+            greige: '#C7B8A9',
+            smoky: '#8E9B9E',
+            terracotta: '#D18B70',
+            mocha: '#B5A495',
+            brick: '#C86D51',
+          },
+          fontFamily: {
+            sans: ['"DM Sans"', '"Noto Sans JP"', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --bg-base: #F5EAE2;
+      --bg-sub: #EAD1C1;
+      --surface: #FBF6F2;
+      --ink: #1E1B18;
+      --ink-muted: #6E655E;
+      --border: rgba(30, 27, 24, 0.12);
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-base);
+      color: var(--ink);
+      font-family: "DM Sans", "Noto Sans JP", sans-serif;
+      overscroll-behavior-y: none;
+      overflow-x: hidden;
+    }
+
+    /* GPU-accelerated smooth 60fps transitions (transform & opacity only) */
+    .view-panel {
+      display: none;
+      opacity: 0;
+      transform: translate3d(0, 8px, 0);
+      transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform, opacity;
+    }
+    .view-panel.active { display: block; }
+    .view-panel.visible {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+
+    .tile-card {
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+      will-change: transform;
+    }
+    .tile-card:active { transform: scale(0.975); }
+    .tile-card.dragging {
+      opacity: 0.45;
+      transform: scale(0.96);
+    }
+
+    .modal-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      will-change: opacity;
+    }
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-sheet {
+      transform: translate3d(0, 24px, 0);
+      opacity: 0;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+      will-change: transform, opacity;
+    }
+    .modal-backdrop.open .modal-sheet {
+      transform: translate3d(0, 0, 0);
+      opacity: 1;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    #toast {
+      transform: translate3d(-50%, 16px, 0);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+      will-change: transform, opacity;
+    }
+    #toast.show {
+      transform: translate3d(-50%, 0, 0);
+      opacity: 1;
+    }
+
+    .bottom-dock {
+      padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-terracotta/30">
+
+  <!-- App Shell -->
+  <div class="max-w-3xl mx-auto min-h-screen flex flex-col pb-28">
+
+    <!-- Minimal Top Header + Widget Status -->
+    <header class="sticky top-0 z-30 bg-sand/95 backdrop-blur-sm border-b border-charcoal/10 px-4 sm:px-6 h-14 flex items-center justify-between">
+      <div class="flex items-baseline gap-2.5">
+        <h1 class="text-base font-bold tracking-[0.16em] text-charcoal">ARCHIVE</h1>
+        <span class="text-[11px] font-medium text-muted tracking-wider">v1.1</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="headerSaved" class="hidden sm:inline-block text-[11px] text-muted bg-peach/50 border border-charcoal/10 px-2.5 py-1 rounded-xl">保存: —</span>
+        <span id="headerCount" class="text-[11px] font-medium text-charcoal bg-linen border border-charcoal/10 px-2.5 py-1 rounded-xl">1点</span>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-4 sm:px-6 pt-4">
+
+      <!-- ==================== TAB 1: ARCHIVE (初期画面・一覧) ==================== -->
+      <section id="view-archive" class="view-panel active visible">
+        <!-- Category Filter Tabs -->
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2" id="categoryTabs">
+          <button data-cat="すべて" class="cat-tab shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-medium bg-charcoal text-linen border border-charcoal transition-colors">すべて</button>
+          <button data-cat="トップス" class="cat-tab shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-medium bg-linen text-charcoal border border-charcoal/15 transition-colors">トップス</button>
+          <button data-cat="ボトムス" class="cat-tab shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-medium bg-linen text-charcoal border border-charcoal/15 transition-colors">ボトムス</button>
+          <button data-cat="アウター" class="cat-tab shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-medium bg-linen text-charcoal border border-charcoal/15 transition-colors">アウター</button>
+          <button data-cat="シューズ・小物" class="cat-tab shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-medium bg-linen text-charcoal border border-charcoal/15 transition-colors">シューズ・小物</button>
+        </div>
+
+        <!-- Sort & Reorder Bar -->
+        <div class="flex items-center justify-between gap-2 mt-2 mb-4">
+          <div class="flex items-center gap-2">
+            <label for="sortSelect" class="text-[11px] font-medium text-muted">並び替え</label>
+            <select id="sortSelect" class="text-xs font-medium bg-linen text-charcoal border border-charcoal/15 rounded-xl px-2.5 py-1.5 outline-none">
+              <option value="manual">手動順</option>
+              <option value="newest">登録日</option>
+              <option value="brand">ブランド</option>
+              <option value="color">カラー</option>
+              <option value="season">季節</option>
+            </select>
+          </div>
+          <button id="toggleReorderBtn" class="text-[11px] font-medium px-3 py-1.5 rounded-xl border border-charcoal/15 bg-linen text-charcoal">
+            順番を入れ替え
+          </button>
+        </div>
+
+        <!-- Clothing Grid -->
+        <div id="archiveGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4"></div>
+
+        <!-- Empty State -->
+        <div id="archiveEmpty" class="hidden py-16 text-center">
+          <p class="text-sm text-muted">このカテゴリにはまだ服がありません。</p>
+          <button onclick="switchTab('add')" class="mt-3 px-4 py-2 rounded-xl bg-charcoal text-linen text-xs font-medium">
+            服を追加する
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: OUTFITS (手動コーデ作成＆お気に入り) ==================== -->
+      <section id="view-outfits" class="view-panel space-y-4">
+        <div class="flex gap-2">
+          <button id="outfitSubBuild" class="flex-1 py-2 rounded-xl text-xs font-medium bg-charcoal text-linen border border-charcoal">手動で組む</button>
+          <button id="outfitSubFav" class="flex-1 py-2 rounded-xl text-xs font-medium bg-linen text-charcoal border border-charcoal/15">お気に入り (<span id="favCount">0</span>)</button>
+        </div>
+
+        <!-- Builder View -->
+        <div id="outfitBuilderPane" class="space-y-4">
+          <div class="bg-linen border border-charcoal/12 rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-xs font-bold tracking-wider text-charcoal uppercase">Outfit Builder</h2>
+              <button id="clearOutfitBtn" class="text-[11px] text-muted underline underline-offset-2">リセット</button>
+            </div>
+
+            <!-- Category Slots -->
+            <div id="outfitSlots" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+
+            <!-- Scene Input + Actions -->
+            <div class="pt-2 border-t border-charcoal/10 space-y-2.5">
+              <input id="outfitMoodInput" type="text" placeholder="シーン・気分（例：デートで着れるキレイめ）" class="w-full text-xs bg-sand/70 border border-charcoal/15 rounded-xl px-3 py-2.5 outline-none text-charcoal placeholder:text-muted/70" />
+              <div class="flex gap-2">
+                <button id="getAdviceBtn" class="flex-1 py-2.5 px-3 rounded-xl bg-charcoal text-linen text-xs font-medium">
+                  このコーデを評価・改善
+                </button>
+                <button id="saveFavoriteBtn" class="py-2.5 px-4 rounded-xl bg-brick text-linen text-xs font-medium flex items-center gap-1.5">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                  保存
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Advice Result Area -->
+          <div id="adviceBox" class="hidden bg-linen border border-charcoal/12 rounded-2xl p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold tracking-wider uppercase text-brick">Styling Note</span>
+              <button onclick="document.getElementById('adviceBox').classList.add('hidden')" class="text-[11px] text-muted">閉じる</button>
+            </div>
+            <div id="adviceContent" class="text-xs leading-relaxed text-charcoal whitespace-pre-wrap"></div>
+          </div>
+
+          <!-- Quick Picker Drawer -->
+          <div id="slotPickerBox" class="hidden bg-linen border border-charcoal/12 rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span id="slotPickerTitle" class="text-xs font-bold text-charcoal">アイテムを選択</span>
+              <button onclick="document.getElementById('slotPickerBox').classList.add('hidden')" class="text-[11px] text-muted">閉じる</button>
+            </div>
+            <div id="slotPickerGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
+          </div>
+        </div>
+
+        <!-- Favorites List View -->
+        <div id="outfitFavPane" class="hidden space-y-3">
+          <div id="favList" class="space-y-3"></div>
+          <div id="favEmpty" class="hidden py-14 text-center text-sm text-muted">
+            保存されたお気に入りコーデはまだありません。
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: IDEAS (シーン別・自動コーデ提案) ==================== -->
+      <section id="view-ideas" class="view-panel space-y-4">
+        <div class="bg-linen border border-charcoal/12 rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold tracking-wider uppercase text-charcoal">Outfit Ideas</h2>
+            <button id="clearSuggestionsBtn" class="text-[11px] text-muted underline underline-offset-2">履歴をクリア</button>
+          </div>
+
+          <!-- Scene Selector Pills -->
+          <div class="flex flex-wrap gap-2" id="scenePills">
+            <button type="button" data-scene="デート・キレイめ" class="scene-pill px-3 py-1.5 rounded-xl text-xs font-medium bg-charcoal text-linen border border-charcoal transition-colors">デート・キレイめ</button>
+            <button type="button" data-scene="通学・普段着" class="scene-pill px-3 py-1.5 rounded-xl text-xs font-medium bg-sand/70 text-charcoal border border-charcoal/15 transition-colors">通学・普段着</button>
+            <button type="button" data-scene="寒い日" class="scene-pill px-3 py-1.5 rounded-xl text-xs font-medium bg-sand/70 text-charcoal border border-charcoal/15 transition-colors">寒い日</button>
+            <button type="button" data-scene="おまかせ" class="scene-pill px-3 py-1.5 rounded-xl text-xs font-medium bg-sand/70 text-charcoal border border-charcoal/15 transition-colors">おまかせ</button>
+          </div>
+
+          <!-- Custom Scene Input -->
+          <input id="ideasMoodInput" type="text" placeholder="自由入力（例：黒をベースに大人っぽく）" class="w-full text-xs bg-sand/70 border border-charcoal/15 rounded-xl px-3 py-2.5 outline-none text-charcoal placeholder:text-muted/70" />
+
+          <div class="flex gap-2">
+            <button id="generateIdeasBtn" class="flex-1 py-2.5 rounded-xl bg-charcoal text-linen text-xs font-medium">
+              提案を生成
+            </button>
+            <button id="refreshIdeasBtn" class="px-4 py-2.5 rounded-xl bg-peach/70 border border-charcoal/15 text-xs font-medium text-charcoal">
+              別の案
+            </button>
+          </div>
+          <p class="text-[10px] text-muted">手持ち服から2〜3パターンを自動で組み立てます。生成した提案はそのまま保存され、ワンタップでお気に入り登録できます。</p>
+        </div>
+
+        <!-- Generated Proposal Cards -->
+        <div id="suggestionsList" class="space-y-3"></div>
+        <div id="suggestionsEmpty" class="hidden py-12 text-center text-xs text-muted">
+          「提案を生成」を押すと、手持ちの服から自動でコーデが組まれます。
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: ADD (新しい服の追加) ==================== -->
+      <section id="view-add" class="view-panel">
+        <div class="bg-linen border border-charcoal/12 rounded-2xl p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-charcoal">新しい服を追加</h2>
+            <span id="addEditBadge" class="hidden text-[10px] font-medium px-2 py-0.5 rounded-full bg-terracotta text-linen">編集モード</span>
+          </div>
+
+          <!-- Photos Row -->
+          <div class="grid grid-cols-2 gap-3">
+            <label class="cursor-pointer block">
+              <input id="itemPhotoInput" type="file" accept="image/*" class="hidden" />
+              <div id="itemPhotoPreview" class="aspect-square rounded-2xl border border-dashed border-charcoal/25 bg-sand/60 flex flex-col items-center justify-center p-2 text-center overflow-hidden">
+                <svg class="w-6 h-6 text-muted mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+                <span class="text-[11px] font-medium text-charcoal">服の写真</span>
+                <span class="text-[10px] text-muted">タップして選択</span>
+              </div>
+            </label>
+
+            <label class="cursor-pointer block">
+              <input id="tagPhotoInput" type="file" accept="image/*" class="hidden" />
+              <div id="tagPhotoPreview" class="aspect-square rounded-2xl border border-dashed border-charcoal/25 bg-sand/60 flex flex-col items-center justify-center p-2 text-center overflow-hidden">
+                <svg class="w-6 h-6 text-muted mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                <span class="text-[11px] font-medium text-charcoal">洗濯タグ（任意）</span>
+                <span class="text-[10px] text-muted">自動入力用</span>
+              </div>
+            </label>
+          </div>
+
+          <button id="analyzeTagBtn" type="button" class="w-full py-2.5 rounded-xl bg-mocha/40 border border-charcoal/15 text-xs font-medium text-charcoal">
+            タグを自動解析して入力
+          </button>
+
+          <!-- Form Fields -->
+          <form id="addItemForm" class="space-y-3 pt-1">
+            <input type="hidden" id="editItemId" value="" />
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-medium text-muted mb-1">カテゴリ *</label>
+                <select id="fCategory" required class="w-full text-xs bg-sand/50 border border-charcoal/15 rounded-xl px-3 py-2 outline-none">
+                  <option value="トップス">トップス</option>
+                  <option value="ボトムス">ボトムス</option>
+                  <option value="アウター">アウター</option>
+                  <option value="シューズ・小物">シューズ・小物</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-muted mb-1">サブカテゴリ</label>
+                <input id="fSubcategory" type="text" placeholder="スウェット・トレーナー" class="w-full text-xs bg-sand/50 border border-charcoal/15 rounded-xl px-3 py-2 outline-none" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-medium text-muted mb-1">ブランド *</label>
+                <input id="fBrand" type="text" required placeholder="BEN DAVIS" class="w-full text-xs bg-sand/50 border border-charcoal/15 rounded-xl px-3 py-2 outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-muted mb-1">品番</label>
+                <input id="fCode" type="text" placeholder="C-2780055" class="w-full text-xs bg-sand/50 border border-charcoal/15 rounded-xl px-3 py-2 outline-none" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-medium text-muted mb-1">商品名 *</label>
+              <input id="fName" type="text" required placeholder="Various Patch Crew Sweat" class="w-full text-xs bg-sand/50 border border-charcoal/15 rounded-xl px-3 py-2 outline-none" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-medium text-muted mb-1">カラー</label>
+                <input id="fColor" type="text" placeholder="ブラック" class="w-full text-xs bg-sand/50 border border-charcoal/15 rounded-xl px-3 py-2 outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-muted mb-1">サイズ</label>
+                <input id="fSize" type="text" placeholder="M" class="w-full text-xs bg-sand/50 border border-charcoal/15 rounded-xl px-3 py-2 outline-none" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-medium text-muted mb-1">季節</label>
+                <input id="fSeason" type="text" placeholder="秋・冬・春先" class="w-full text-xs bg-sand/50 border border-charcoal/15 rounded-xl px-3 py-2 outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-muted mb-1">テイスト</label>
+                <input id="fTaste" type="text" placeholder="カジュアル・ストリート" class="w-full text-xs bg-sand/50 border border-charcoal/15 rounded-xl px-3 py-2 outline-none" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-medium text-muted mb-1">素材</label>
+              <input id="fMaterial" type="text" placeholder="本体: 綿60% / ポリエステル40%" class="w-full text-xs bg-sand/50 border border-charcoal/15 rounded-xl px-3 py-2 outline-none" />
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-medium text-muted mb-1">お手入れ注意点・メモ</label>
+              <textarea id="fCare" rows="2" placeholder="液温40℃限度・乾燥機不可・日陰つり干しなど" class="w-full text-xs bg-sand/50 border border-charcoal/15 rounded-xl px-3 py-2 outline-none resize-none"></textarea>
+            </div>
+
+            <div class="flex gap-2 pt-2">
+              <button type="submit" id="saveItemBtn" class="flex-1 py-3 rounded-xl bg-charcoal text-linen text-xs font-medium">
+                クローゼットに保存
+              </button>
+              <button type="button" id="cancelEditBtn" class="hidden px-4 py-3 rounded-xl border border-charcoal/15 text-xs font-medium text-muted">
+                キャンセル
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 5: NOTES (統計・買い足し相談・設定) ==================== -->
+      <section id="view-notes" class="view-panel space-y-4">
+        <!-- Balance Summary -->
+        <div class="bg-linen border border-charcoal/12 rounded-2xl p-4 space-y-3">
+          <h2 class="text-xs font-bold tracking-wider uppercase text-charcoal">Closet Balance</h2>
+          <div id="balanceBars" class="space-y-2.5"></div>
+          <div id="colorChips" class="flex flex-wrap gap-1.5 pt-2 border-t border-charcoal/10"></div>
+        </div>
+
+        <!-- Shopping Consultation -->
+        <div class="bg-linen border border-charcoal/12 rounded-2xl p-4 space-y-3">
+          <h2 class="text-xs font-bold tracking-wider uppercase text-charcoal">Shopping Note</h2>
+          <p class="text-[11px] text-muted">手持ちの服と色の偏りから、次に買い足すべきアイテムを相談できます。</p>
+          <textarea id="shoppingQueryInput" rows="2" placeholder="例：次に買うならどんなパンツがいい？／手持ちと合うアウターは？" class="w-full text-xs bg-sand/60 border border-charcoal/15 rounded-xl px-3 py-2 outline-none resize-none"></textarea>
+          <button id="askShoppingBtn" class="w-full py-2.5 rounded-xl bg-charcoal text-linen text-xs font-medium">買い足し相談をする</button>
+          <div id="shoppingResult" class="hidden text-xs leading-relaxed text-charcoal bg-sand/60 border border-charcoal/10 rounded-xl p-3 whitespace-pre-wrap"></div>
+        </div>
+
+        <!-- Settings, Save Status & Backup -->
+        <div class="bg-linen border border-charcoal/12 rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold tracking-wider uppercase text-charcoal">Settings</h2>
+            <span class="text-[10px] font-medium text-muted">v1.1 / schemaVersion: 2</span>
+          </div>
+
+          <div class="bg-sand/60 border border-charcoal/10 rounded-xl px-3 py-2.5 text-[11px] text-charcoal flex flex-wrap gap-x-4 gap-y-1">
+            <span>登録アイテム: <strong id="statItemsCount">0</strong>点</span>
+            <span>お気に入り: <strong id="statOutfitsCount">0</strong>件</span>
+            <span>最終保存: <strong id="statLastSaved">—</strong></span>
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="apiKeyInput" class="block text-[11px] font-medium text-muted">Gemini API Key（この端末のブラウザのみに保存）</label>
+            <div class="flex gap-2">
+              <input id="apiKeyInput" type="password" placeholder="AIza..." class="flex-1 text-xs bg-sand/60 border border-charcoal/15 rounded-xl px-3 py-2 outline-none" />
+              <button id="saveApiKeyBtn" class="px-4 py-2 rounded-xl bg-charcoal text-linen text-xs font-medium">保存</button>
+            </div>
+            <p id="apiKeyStatus" class="text-[10px] text-muted">未設定（手動登録・並び替え・自動提案・お気に入り保存はそのまま使えます）</p>
+          </div>
+
+          <div class="pt-3 border-t border-charcoal/10 space-y-2">
+            <p class="text-[11px] font-medium text-muted">データバックアップ（JSON）</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="exportJsonBtn" class="py-2 rounded-xl border border-charcoal/15 bg-sand/60 text-xs font-medium text-charcoal">書き出し (Export)</button>
+              <label class="py-2 rounded-xl border border-charcoal/15 bg-sand/60 text-xs font-medium text-charcoal text-center cursor-pointer">
+                読み込み (Import)
+                <input id="importJsonInput" type="file" accept="application/json" class="hidden" />
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Bottom Flat-Icon Dock (5 Tabs: Archive / Outfits / Ideas / Add / Notes) -->
+  <nav class="bottom-dock fixed bottom-0 left-0 right-0 z-40 bg-sand/95 backdrop-blur-sm border-t border-charcoal/10 px-2 pt-2.5">
+    <div class="max-w-lg mx-auto grid grid-cols-5 gap-1.5">
+      <button data-tab="archive" class="nav-btn flex flex-col items-center gap-1 group">
+        <span class="nav-tile w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-greige flex items-center justify-center border border-charcoal/10 transition-transform duration-150 group-active:scale-95">
+          <svg class="w-5 h-5 text-charcoal" viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h7v7H4V4zm9 0h7v7h-7V4zM4 13h7v7H4v-7zm9 0h7v7h-7v-7z"/></svg>
+        </span>
+        <span class="nav-label text-[10px] font-bold text-charcoal">Archive</span>
+      </button>
+
+      <button data-tab="outfits" class="nav-btn flex flex-col items-center gap-1 group">
+        <span class="nav-tile w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-smoky/85 flex items-center justify-center border border-charcoal/10 transition-transform duration-150 group-active:scale-95">
+          <svg class="w-5 h-5 text-charcoal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="18" height="8" rx="2"/></svg>
+        </span>
+        <span class="nav-label text-[10px] font-medium text-muted">Outfits</span>
+      </button>
+
+      <button data-tab="ideas" class="nav-btn flex flex-col items-center gap-1 group">
+        <span class="nav-tile w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-peach flex items-center justify-center border border-charcoal/10 transition-transform duration-150 group-active:scale-95">
+          <svg class="w-5 h-5 text-charcoal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
+        </span>
+        <span class="nav-label text-[10px] font-medium text-muted">Ideas</span>
+      </button>
+
+      <button data-tab="add" class="nav-btn flex flex-col items-center gap-1 group">
+        <span class="nav-tile w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-terracotta/90 flex items-center justify-center border border-charcoal/10 transition-transform duration-150 group-active:scale-95">
+          <svg class="w-5 h-5 text-charcoal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </span>
+        <span class="nav-label text-[10px] font-medium text-muted">Add</span>
+      </button>
+
+      <button data-tab="notes" class="nav-btn flex flex-col items-center gap-1 group">
+        <span class="nav-tile w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-mocha/85 flex items-center justify-center border border-charcoal/10 transition-transform duration-150 group-active:scale-95">
+          <svg class="w-5 h-5 text-charcoal" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></svg>
+        </span>
+        <span class="nav-label text-[10px] font-medium text-muted">Notes</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Item Detail Modal -->
+  <div id="detailModal" class="modal-backdrop fixed inset-0 z-50 bg-charcoal/40 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="modal-sheet w-full max-w-lg bg-linen rounded-t-3xl sm:rounded-3xl border border-charcoal/10 max-h-[90vh] overflow-y-auto p-5 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span id="dCategoryBadge" class="inline-block text-[10px] font-medium px-2.5 py-0.5 rounded-full bg-greige text-charcoal mb-1"></span>
+          <h3 id="dBrand" class="text-xs font-bold tracking-wider text-muted"></h3>
+          <p id="dName" class="text-base font-bold text-charcoal"></p>
+        </div>
+        <button id="closeDetailBtn" class="w-8 h-8 rounded-full bg-sand flex items-center justify-center text-charcoal font-bold text-sm">×</button>
+      </div>
+
+      <div id="dImageWrap" class="aspect-[4/3] w-full rounded-2xl bg-sand border border-charcoal/10 overflow-hidden flex items-center justify-center"></div>
+
+      <div class="grid grid-cols-2 gap-2.5 text-xs">
+        <div class="bg-sand/60 rounded-xl p-2.5">
+          <span class="block text-[10px] text-muted">品番</span>
+          <span id="dCode" class="font-medium text-charcoal"></span>
+        </div>
+        <div class="bg-sand/60 rounded-xl p-2.5">
+          <span class="block text-[10px] text-muted">サイズ</span>
+          <span id="dSize" class="font-medium text-charcoal"></span>
+        </div>
+        <div class="bg-sand/60 rounded-xl p-2.5">
+          <span class="block text-[10px] text-muted">カラー</span>
+          <span id="dColor" class="font-medium text-charcoal"></span>
+        </div>
+        <div class="bg-sand/60 rounded-xl p-2.5">
+          <span class="block text-[10px] text-muted">季節</span>
+          <span id="dSeason" class="font-medium text-charcoal"></span>
+        </div>
+      </div>
+
+      <div class="space-y-2 text-xs">
+        <div class="bg-sand/60 rounded-xl p-3">
+          <span class="block text-[10px] text-muted mb-0.5">素材</span>
+          <p id="dMaterial" class="text-charcoal"></p>
+        </div>
+        <div class="bg-sand/60 rounded-xl p-3">
+          <span class="block text-[10px] text-muted mb-0.5">テイスト</span>
+          <p id="dTaste" class="text-charcoal"></p>
+        </div>
+        <div class="bg-sand/60 rounded-xl p-3">
+          <span class="block text-[10px] text-muted mb-0.5">お手入れ注意点</span>
+          <p id="dCare" class="text-charcoal leading-relaxed"></p>
+        </div>
+      </div>
+
+      <div class="flex gap-2 pt-1">
+        <button id="editItemBtn" class="flex-1 py-2.5 rounded-xl bg-charcoal text-linen text-xs font-medium">編集する</button>
+        <button id="deleteItemBtn" class="px-4 py-2.5 rounded-xl border border-brick/40 text-brick text-xs font-medium">削除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Save Favorite Outfit Modal -->
+  <div id="favSaveModal" class="modal-backdrop fixed inset-0 z-50 bg-charcoal/40 flex items-center justify-center p-4">
+    <div class="modal-sheet w-full max-w-sm bg-linen rounded-3xl border border-charcoal/10 p-5 space-y-3">
+      <h3 class="text-sm font-bold text-charcoal">お気に入りコーデを保存</h3>
+      <div>
+        <label class="block text-[11px] text-muted mb-1">タイトル・シーンタグ</label>
+        <input id="favTitleInput" type="text" placeholder="例：デート・キレイめ" class="w-full text-xs bg-sand/60 border border-charcoal/15 rounded-xl px-3 py-2 outline-none" />
+      </div>
+      <div>
+        <label class="block text-[11px] text-muted mb-1">メモ（任意）</label>
+        <textarea id="favNoteInput" rows="2" placeholder="黒スラックスと合わせて引き締める" class="w-full text-xs bg-sand/60 border border-charcoal/15 rounded-xl px-3 py-2 outline-none resize-none"></textarea>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button id="confirmFavSaveBtn" class="flex-1 py-2.5 rounded-xl bg-brick text-linen text-xs font-medium">保存する</button>
+        <button onclick="closeModal('favSaveModal')" class="px-4 py-2.5 rounded-xl border border-charcoal/15 text-xs text-muted">キャンセル</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Toast -->
+  <div id="toast" class="fixed bottom-24 left-1/2 z-[60] bg-charcoal text-linen text-xs font-medium px-4 py-2.5 rounded-full whitespace-nowrap"></div>
+
+  <script>
+    // =========================================================================
+    // ARCHIVE v1.1 — Digital Closet Web App
+    // Schema Version: 2 (IndexedDB: archive_closet_db)
+    // =========================================================================
+
+    const SCHEMA_VERSION = 2;
+    const DB_NAME = 'archive_closet_db';
+    const API_KEY_STORAGE = 'archive_gemini_api_key';
+    const LAST_SAVED_STORAGE = 'archive_last_saved';
+
+    // Lightweight inline SVG placeholder for the initial BEN DAVIS sweatshirt
+    const SAMPLE_SWEAT_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+        <rect width="400" height="400" fill="#EADED4"/>
+        <path d="M145 95 Q200 120 255 95 L325 140 L300 265 L268 265 L268 310 L132 310 L132 265 L100 265 L75 140 Z" fill="#1E1B18"/>
+        <path d="M150 97 Q200 122 250 97" fill="none" stroke="#36322E" stroke-width="6" stroke-linecap="round"/>
+        <rect x="148" y="148" width="26" height="16" rx="4" fill="#D18B70"/>
+        <rect x="220" y="148" width="32" height="18" rx="4" fill="#8E9B9E"/>
+        <rect x="155" y="182" width="36" height="16" rx="8" fill="#C7B8A9"/>
+        <rect x="206" y="182" width="38" height="16" rx="4" fill="#C86D51"/>
+        <rect x="166" y="216" width="68" height="16" rx="4" fill="#E8C97E"/>
+        <text x="200" y="358" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" letter-spacing="2" fill="#6E655E">BEN DAVIS / C-2780055</text>
+      </svg>
+    `);
+
+    // Initial required item
+    const INITIAL_ITEMS = [
+      {
+        id: '001',
+        order: 0,
+        category: 'トップス',
+        subcategory: 'スウェット・トレーナー',
+        brand: 'BEN DAVIS',
+        name: 'Various Patch Crew Sweat',
+        code: 'C-2780055',
+        color: 'ブラック',
+        size: 'M',
+        material: '本体: 綿60% / ポリエステル40%、リブ: 綿95% / ポリウレタン5%',
+        season: '秋・冬・春先',
+        taste: 'カジュアル・ストリート・アメカジ',
+        care: '液温40℃限度・乾燥機不可・日陰つり干し・濃色単独洗い・ワッペン/刺繍への直接アイロン禁止',
+        image: SAMPLE_SWEAT_SVG,
+        createdAt: Date.now(),
+      },
+    ];
+
+    const CATEGORY_COLORS = {
+      'トップス': 'bg-greige',
+      'ボトムス': 'bg-smoky/85',
+      'アウター': 'bg-terracotta/85',
+      'シューズ・小物': 'bg-mocha/85',
+    };
+
+    // In-memory state
+    let db = null;
+    let items = [];
+    let outfits = [];
+    let suggestions = [];
+    let currentCategory = 'すべて';
+    let currentSort = 'manual';
+    let currentScene = 'デート・キレイめ';
+    let lastAdvice = '';
+    let reorderMode = false;
+    let selectedDetailId = null;
+    let draggedItemId = null;
+
+    let outfitSelection = {
+      'トップス': null,
+      'ボトムス': null,
+      'アウター': null,
+      'シューズ・小物': null,
+    };
+
+    let pendingItemPhoto = '';
+    let pendingTagPhoto = '';
+
+    // -------------------------------------------------------------------------
+    // Toast & Save Status Helpers
+    // -------------------------------------------------------------------------
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function markSaved() {
+      const now = new Date();
+      const ts = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
+      localStorage.setItem(LAST_SAVED_STORAGE, ts);
+      updateSaveStatusUI();
+    }
+
+    function updateSaveStatusUI() {
+      const last = localStorage.getItem(LAST_SAVED_STORAGE) || '—';
+      const headerSaved = document.getElementById('headerSaved');
+      if (headerSaved) headerSaved.textContent = `保存: ${last}`;
+      document.getElementById('headerCount').textContent = `${items.length}点`;
+      document.getElementById('statItemsCount').textContent = items.length;
+      document.getElementById('statOutfitsCount').textContent = outfits.length;
+      document.getElementById('statLastSaved').textContent = last;
+      document.getElementById('favCount').textContent = outfits.length;
+    }
+
+    // -------------------------------------------------------------------------
+    // IndexedDB Wrapper (archive_closet_db / version: 2)
+    // -------------------------------------------------------------------------
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        if (!('indexedDB' in window)) {
+          reject(new Error('IndexedDB not supported'));
+          return;
+        }
+        const req = indexedDB.open(DB_NAME, SCHEMA_VERSION);
+        req.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains('items')) {
+            database.createObjectStore('items', { keyPath: 'id' });
+          }
+          if (!database.objectStoreNames.contains('outfits')) {
+            database.createObjectStore('outfits', { keyPath: 'id' });
+          }
+          if (!database.objectStoreNames.contains('suggestions')) {
+            database.createObjectStore('suggestions', { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = (e) => resolve(e.target.result);
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function dbGetAll(storeName) {
+      if (!db || !db.objectStoreNames.contains(storeName)) return Promise.resolve([]);
+      return new Promise((resolve) => {
+        const tx = db.transaction(storeName, 'readonly');
+        const req = tx.objectStore(storeName).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => resolve([]);
+      });
+    }
+
+    function dbPut(storeName, record) {
+      if (!db) return Promise.resolve();
+      return new Promise((resolve) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).put(record);
+        tx.oncomplete = () => {
+          markSaved();
+          resolve();
+        };
+        tx.onerror = () => resolve();
+      });
+    }
+
+    function dbDelete(storeName, key) {
+      if (!db) return Promise.resolve();
+      return new Promise((resolve) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).delete(key);
+        tx.oncomplete = () => {
+          markSaved();
+          resolve();
+        };
+        tx.onerror = () => resolve();
+      });
+    }
+
+    function dbClear(storeName) {
+      if (!db) return Promise.resolve();
+      return new Promise((resolve) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).clear();
+        tx.oncomplete = () => {
+          markSaved();
+          resolve();
+        };
+        tx.onerror = () => resolve();
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // Image Compression via HTML Canvas (max 1000px, JPEG 0.8)
+    // -------------------------------------------------------------------------
+    function compressImage(file, maxSize = 1000, quality = 0.8) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > height && width > maxSize) {
+              height = Math.round((height * maxSize) / width);
+              width = maxSize;
+            } else if (height > maxSize) {
+              width = Math.round((width * maxSize) / height);
+              height = maxSize;
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = ev.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // Gemini API Integration (localStorage key only)
+    // -------------------------------------------------------------------------
+    function getApiKey() {
+      return (localStorage.getItem(API_KEY_STORAGE) || '').trim();
+    }
+
+    async function callGemini(parts, jsonMode = false) {
+      const key = getApiKey();
+      if (!key) throw new Error('NO_API_KEY');
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
+      const payload = { contents: [{ parts }] };
+      if (jsonMode) {
+        payload.generationConfig = { responseMimeType: 'application/json' };
+      }
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error(`APIエラー (${res.status})`);
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) throw new Error('応答が空でした');
+      return text;
+    }
+
+    // -------------------------------------------------------------------------
+    // Navigation & Modal Helpers
+    // -------------------------------------------------------------------------
+    function switchTab(tabId) {
+      document.querySelectorAll('.view-panel').forEach((panel) => {
+        panel.classList.remove('visible');
+        panel.classList.remove('active');
+      });
+      const target = document.getElementById(`view-${tabId}`);
+      if (target) {
+        target.classList.add('active');
+        requestAnimationFrame(() => target.classList.add('visible'));
+      }
+
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        const active = btn.dataset.tab === tabId;
+        const label = btn.querySelector('.nav-label');
+        const tile = btn.querySelector('.nav-tile');
+        label.className = active
+          ? 'nav-label text-[10px] font-bold text-charcoal'
+          : 'nav-label text-[10px] font-medium text-muted';
+        tile.style.transform = active ? 'translateY(-2px)' : 'translateY(0)';
+      });
+
+      if (tabId === 'outfits') renderOutfitSlots();
+      if (tabId === 'ideas') renderSuggestions();
+      if (tabId === 'notes') {
+        renderBalance();
+        updateSaveStatusUI();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    // -------------------------------------------------------------------------
+    // Tab 1: Archive Rendering & Manual Reordering
+    // -------------------------------------------------------------------------
+    function getFilteredAndSortedItems() {
+      let list = currentCategory === 'すべて'
+        ? [...items]
+        : items.filter((it) => it.category === currentCategory);
+
+      switch (currentSort) {
+        case 'newest': list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); break;
+        case 'brand': list.sort((a, b) => (a.brand || '').localeCompare(b.brand || '', 'ja')); break;
+        case 'color': list.sort((a, b) => (a.color || '').localeCompare(b.color || '', 'ja')); break;
+        case 'season': list.sort((a, b) => (a.season || '').localeCompare(b.season || '', 'ja')); break;
+        case 'manual':
+        default: list.sort((a, b) => (a.order ?? 0) - (b.order ?? 0)); break;
+      }
+      return list;
+    }
+
+    function renderArchive() {
+      const grid = document.getElementById('archiveGrid');
+      const empty = document.getElementById('archiveEmpty');
+      updateSaveStatusUI();
+
+      const list = getFilteredAndSortedItems();
+      if (list.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      grid.innerHTML = list.map((item) => {
+        const badgeColor = CATEGORY_COLORS[item.category] || 'bg-greige';
+        return `
+          <article
+            class="tile-card bg-linen border border-charcoal/12 rounded-2xl overflow-hidden cursor-pointer relative select-none"
+            data-id="${item.id}"
+            draggable="${reorderMode && currentSort === 'manual' ? 'true' : 'false'}"
+          >
+            <div class="aspect-square bg-[#EADED4] relative overflow-hidden">
+              <img src="${item.image || SAMPLE_SWEAT_SVG}" alt="${item.name}" loading="lazy" class="w-full h-full object-cover" />
+              <span class="absolute top-2 left-2 text-[10px] font-medium px-2 py-0.5 rounded-full ${badgeColor} text-charcoal border border-charcoal/10">${item.category}</span>
+              ${reorderMode && currentSort === 'manual' ? `
+                <div class="absolute inset-0 bg-charcoal/15 flex items-center justify-center gap-2">
+                  <button type="button" data-move="up" data-id="${item.id}" class="w-8 h-8 rounded-full bg-linen text-charcoal font-bold text-xs border border-charcoal/15">←</button>
+                  <button type="button" data-move="down" data-id="${item.id}" class="w-8 h-8 rounded-full bg-linen text-charcoal font-bold text-xs border border-charcoal/15">→</button>
+                </div>
+              ` : ''}
+            </div>
+            <div class="p-2.5">
+              <p class="text-[10px] font-bold tracking-wider text-muted truncate">${item.brand || '—'}</p>
+              <p class="text-xs font-medium text-charcoal truncate mt-0.5">${item.name}</p>
+              <p class="text-[10px] text-muted truncate mt-0.5">${item.color || ''}${item.size ? ' · ' + item.size : ''}</p>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('article').forEach((card) => {
+        const id = card.dataset.id;
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('[data-move]')) return;
+          if (!reorderMode) openItemDetail(id);
+        });
+        card.addEventListener('dragstart', () => {
+          draggedItemId = id;
+          card.classList.add('dragging');
+        });
+        card.addEventListener('dragend', () => {
+          card.classList.remove('dragging');
+          draggedItemId = null;
+        });
+        card.addEventListener('dragover', (e) => e.preventDefault());
+        card.addEventListener('drop', async (e) => {
+          e.preventDefault();
+          if (!draggedItemId || draggedItemId === id) return;
+          await swapItemOrder(draggedItemId, id);
+        });
+      });
+
+      grid.querySelectorAll('[data-move]').forEach((btn) => {
+        btn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const dir = btn.dataset.move;
+          const id = btn.dataset.id;
+          const sorted = [...items].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+          const idx = sorted.findIndex((x) => x.id === id);
+          const targetIdx = dir === 'up' ? idx - 1 : idx + 1;
+          if (targetIdx < 0 || targetIdx >= sorted.length) return;
+          await swapItemOrder(sorted[idx].id, sorted[targetIdx].id);
+        });
+      });
+    }
+
+    async function swapItemOrder(idA, idB) {
+      const a = items.find((x) => x.id === idA);
+      const b = items.find((x) => x.id === idB);
+      if (!a || !b) return;
+      const tmp = a.order;
+      a.order = b.order;
+      b.order = tmp;
+      await dbPut('items', a);
+      await dbPut('items', b);
+      renderArchive();
+      showToast('並び順を保存しました');
+    }
+
+    // -------------------------------------------------------------------------
+    // Item Detail / Edit / Delete
+    // -------------------------------------------------------------------------
+    function openItemDetail(id) {
+      const item = items.find((x) => x.id === id);
+      if (!item) return;
+      selectedDetailId = id;
+      document.getElementById('dCategoryBadge').textContent = item.category + (item.subcategory ? ` / ${item.subcategory}` : '');
+      document.getElementById('dBrand').textContent = item.brand || '—';
+      document.getElementById('dName').textContent = item.name || '—';
+      document.getElementById('dCode').textContent = item.code || '—';
+      document.getElementById('dSize').textContent = item.size || '—';
+      document.getElementById('dColor').textContent = item.color || '—';
+      document.getElementById('dSeason').textContent = item.season || '—';
+      document.getElementById('dMaterial').textContent = item.material || '—';
+      document.getElementById('dTaste').textContent = item.taste || '—';
+      document.getElementById('dCare').textContent = item.care || '—';
+      document.getElementById('dImageWrap').innerHTML = `<img src="${item.image || SAMPLE_SWEAT_SVG}" alt="${item.name}" class="w-full h-full object-contain bg-[#EADED4]" />`;
+      openModal('detailModal');
+    }
+
+    function loadItemIntoEditForm(id) {
+      const item = items.find((x) => x.id === id);
+      if (!item) return;
+      closeModal('detailModal');
+      switchTab('add');
+      document.getElementById('editItemId').value = item.id;
+      document.getElementById('fCategory').value = item.category;
+      document.getElementById('fSubcategory').value = item.subcategory || '';
+      document.getElementById('fBrand').value = item.brand || '';
+      document.getElementById('fCode').value = item.code || '';
+      document.getElementById('fName').value = item.name || '';
+      document.getElementById('fColor').value = item.color || '';
+      document.getElementById('fSize').value = item.size || '';
+      document.getElementById('fSeason').value = item.season || '';
+      document.getElementById('fTaste').value = item.taste || '';
+      document.getElementById('fMaterial').value = item.material || '';
+      document.getElementById('fCare').value = item.care || '';
+      pendingItemPhoto = item.image || '';
+      if (pendingItemPhoto) {
+        document.getElementById('itemPhotoPreview').innerHTML = `<img src="${pendingItemPhoto}" class="w-full h-full object-cover rounded-xl" />`;
+      }
+      document.getElementById('addEditBadge').classList.remove('hidden');
+      document.getElementById('cancelEditBtn').classList.remove('hidden');
+      document.getElementById('saveItemBtn').textContent = '変更を保存';
+    }
+
+    function resetAddForm() {
+      document.getElementById('addItemForm').reset();
+      document.getElementById('editItemId').value = '';
+      pendingItemPhoto = '';
+      pendingTagPhoto = '';
+      document.getElementById('itemPhotoPreview').innerHTML = `
+        <svg class="w-6 h-6 text-muted mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+        <span class="text-[11px] font-medium text-charcoal">服の写真</span>
+        <span class="text-[10px] text-muted">タップして選択</span>`;
+      document.getElementById('tagPhotoPreview').innerHTML = `
+        <svg class="w-6 h-6 text-muted mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+        <span class="text-[11px] font-medium text-charcoal">洗濯タグ（任意）</span>
+        <span class="text-[10px] text-muted">自動入力用</span>`;
+      document.getElementById('addEditBadge').classList.add('hidden');
+      document.getElementById('cancelEditBtn').classList.add('hidden');
+      document.getElementById('saveItemBtn').textContent = 'クローゼットに保存';
+    }
+
+    // -------------------------------------------------------------------------
+    // Tab 2: Outfits (Manual Builder & Favorites)
+    // -------------------------------------------------------------------------
+    function renderOutfitSlots() {
+      const container = document.getElementById('outfitSlots');
+      const cats = ['トップス', 'ボトムス', 'アウター', 'シューズ・小物'];
+      container.innerHTML = cats.map((cat) => {
+        const selId = outfitSelection[cat];
+        const selItem = selId ? items.find((x) => x.id === selId) : null;
+        return `
+          <button type="button" data-slot="${cat}" class="slot-btn aspect-square rounded-2xl border ${selItem ? 'border-charcoal/25 bg-[#EADED4]' : 'border-dashed border-charcoal/20 bg-sand/50'} overflow-hidden flex flex-col items-center justify-center p-1.5 text-center transition-transform active:scale-95">
+            ${selItem ? `
+              <img src="${selItem.image || SAMPLE_SWEAT_SVG}" loading="lazy" class="w-full h-3/4 object-cover rounded-xl" />
+              <span class="text-[10px] font-medium text-charcoal truncate w-full mt-1">${selItem.name}</span>
+            ` : `
+              <span class="text-[10px] font-bold text-muted">${cat}</span>
+              <span class="text-[10px] text-muted/70 mt-0.5">+ 選択</span>
+            `}
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.slot-btn').forEach((btn) => {
+        btn.addEventListener('click', () => openSlotPicker(btn.dataset.slot));
+      });
+    }
+
+    function openSlotPicker(cat) {
+      const box = document.getElementById('slotPickerBox');
+      const title = document.getElementById('slotPickerTitle');
+      const grid = document.getElementById('slotPickerGrid');
+      title.textContent = `${cat} を選択`;
+      const list = items.filter((x) => x.category === cat);
+      if (list.length === 0) {
+        grid.innerHTML = `<p class="col-span-3 text-[11px] text-muted py-3">まだ ${cat} が登録されていません。</p>`;
+      } else {
+        grid.innerHTML = list.map((it) => `
+          <button type="button" data-pick-id="${it.id}" class="text-left bg-sand/60 border border-charcoal/10 rounded-xl p-1.5">
+            <img src="${it.image || SAMPLE_SWEAT_SVG}" loading="lazy" class="w-full aspect-square object-cover rounded-lg" />
+            <p class="text-[10px] font-medium text-charcoal truncate mt-1">${it.name}</p>
+          </button>
+        `).join('');
+        grid.querySelectorAll('[data-pick-id]').forEach((b) => {
+          b.addEventListener('click', () => {
+            outfitSelection[cat] = b.dataset.pickId;
+            box.classList.add('hidden');
+            renderOutfitSlots();
+          });
+        });
+      }
+      box.classList.remove('hidden');
+    }
+
+    function renderFavorites() {
+      updateSaveStatusUI();
+      const listEl = document.getElementById('favList');
+      const emptyEl = document.getElementById('favEmpty');
+      if (outfits.length === 0) {
+        listEl.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+      emptyEl.classList.add('hidden');
+      listEl.innerHTML = [...outfits].reverse().map((fav) => {
+        const thumbs = (fav.itemIds || [])
+          .map((id) => items.find((x) => x.id === id))
+          .filter(Boolean)
+          .map((it) => `<img src="${it.image || SAMPLE_SWEAT_SVG}" loading="lazy" class="w-14 h-14 object-cover rounded-xl bg-[#EADED4] border border-charcoal/10" />`)
+          .join('');
+        return `
+          <div class="bg-linen border border-charcoal/12 rounded-2xl p-4 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                ${fav.sceneTag ? `<span class="inline-block text-[10px] font-medium px-2 py-0.5 rounded-full bg-peach/70 text-charcoal mb-1">${fav.sceneTag}</span>` : ''}
+                <h4 class="text-sm font-bold text-charcoal">${fav.name}</h4>
+                ${fav.advice ? `<p class="text-xs text-muted mt-0.5 leading-relaxed">${fav.advice}</p>` : ''}
+              </div>
+              <button data-del-fav="${fav.id}" class="shrink-0 text-[11px] text-muted hover:text-brick">削除</button>
+            </div>
+            <div class="flex flex-wrap gap-2">${thumbs}</div>
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('[data-del-fav]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = btn.dataset.delFav;
+          outfits = outfits.filter((f) => f.id !== id);
+          await dbDelete('outfits', id);
+          renderFavorites();
+          showToast('お気に入りを削除しました');
+        });
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // Tab 3: Ideas (Auto Outfit Suggestions + Persistence)
+    // -------------------------------------------------------------------------
+    function buildLocalSuggestions(sceneLabel, customMood) {
+      const tops = items.filter((x) => x.category === 'トップス');
+      const bottoms = items.filter((x) => x.category === 'ボトムス');
+      const outers = items.filter((x) => x.category === 'アウター');
+      const shoes = items.filter((x) => x.category === 'シューズ・小物');
+
+      const pickRandom = (arr) => arr.length ? arr[Math.floor(Math.random() * arr.length)] : null;
+      const count = items.length >= 4 ? 3 : 2;
+      const result = [];
+
+      for (let i = 0; i < count; i++) {
+        const chosen = [];
+        const t = pickRandom(tops);
+        const b = pickRandom(bottoms);
+        const o = pickRandom(outers);
+        const s = pickRandom(shoes);
+        if (t) chosen.push(t);
+        if (b) chosen.push(b);
+        if (o && (sceneLabel === '寒い日' || i === 0 || Math.random() > 0.4)) chosen.push(o);
+        if (s && Math.random() > 0.3) chosen.push(s);
+        if (chosen.length === 0 && items.length > 0) chosen.push(pickRandom(items));
+
+        const uniqueIds = [...new Set(chosen.map((c) => c.id))];
+        const notes = [];
+        if (customMood) notes.push(`「${customMood}」を意識した組み合わせです。`);
+        else notes.push(`「${sceneLabel}」に合わせた手持ちバランス案です。`);
+        if (t && !b) notes.push('ボトムスを登録すると上下セットで提案精度が上がります。');
+        else if (t && b) notes.push(`${t.color || ''}×${b.color || ''}の配色で落ち着きを出しています。`);
+
+        result.push({
+          id: `sug_${Date.now()}_${i}`,
+          title: `${sceneLabel} 案 ${i + 1}`,
+          sceneTag: customMood || sceneLabel,
+          itemIds: uniqueIds,
+          reason: notes.join(' '),
+          createdAt: Date.now(),
+        });
+      }
+      return result;
+    }
+
+    async function generateIdeas() {
+      if (items.length === 0) {
+        showToast('先に服を1点以上登録してください');
+        return;
+      }
+      const btn = document.getElementById('generateIdeasBtn');
+      const refBtn = document.getElementById('refreshIdeasBtn');
+      const customMood = document.getElementById('ideasMoodInput').value.trim();
+      const sceneQuery = customMood ? `${currentScene}（${customMood}）` : currentScene;
+
+      btn.textContent = '生成中...';
+      btn.disabled = true;
+      refBtn.disabled = true;
+
+      let generated = [];
+      try {
+        if (getApiKey()) {
+          const closetData = items.map((i) => ({
+            id: i.id,
+            category: i.category,
+            brand: i.brand,
+            name: i.name,
+            color: i.color,
+            season: i.season,
+            taste: i.taste,
+          }));
+          const prompt = `以下の手持ち服リストから、シーン「${sceneQuery}」に合う実用的なコーディネート案を2〜3パターン作成してください。
+必ず存在する id のみを使用し、以下のJSON配列のみを返してください。
+[
+  { "title": "短いコーデ名", "itemIds": ["001"], "reason": "色・季節・バランスの簡潔な理由（日本語）" }
+]
+手持ち服:
+${JSON.stringify(closetData)}`;
+          const raw = await callGemini([{ text: prompt }], true);
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            generated = parsed.map((p, idx) => ({
+              id: `sug_${Date.now()}_${idx}`,
+              title: p.title || `${currentScene} 案 ${idx + 1}`,
+              sceneTag: sceneQuery,
+              itemIds: (p.itemIds || []).filter((id) => items.some((x) => x.id === id)),
+              reason: p.reason || '',
+              createdAt: Date.now(),
+            })).filter((p) => p.itemIds.length > 0);
+          }
+        }
+      } catch (e) {
+        // Fallback to local smart shuffle seamlessly
+      }
+
+      if (generated.length === 0) {
+        generated = buildLocalSuggestions(currentScene, customMood);
+      }
+
+      suggestions = generated;
+      await dbClear('suggestions');
+      for (const s of suggestions) {
+        await dbPut('suggestions', s);
+      }
+      renderSuggestions();
+      showToast('提案を保存しました');
+      btn.textContent = '提案を生成';
+      btn.disabled = false;
+      refBtn.disabled = false;
+    }
+
+    function renderSuggestions() {
+      const listEl = document.getElementById('suggestionsList');
+      const emptyEl = document.getElementById('suggestionsEmpty');
+      if (suggestions.length === 0) {
+        listEl.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+      emptyEl.classList.add('hidden');
+
+      listEl.innerHTML = suggestions.map((s) => {
+        const thumbs = (s.itemIds || [])
+          .map((id) => items.find((x) => x.id === id))
+          .filter(Boolean)
+          .map((it) => `
+            <div class="flex flex-col items-center w-20 shrink-0">
+              <img src="${it.image || SAMPLE_SWEAT_SVG}" alt="${it.name}" loading="lazy" class="w-20 h-20 object-cover rounded-xl bg-[#EADED4] border border-charcoal/10" />
+              <span class="text-[10px] text-muted truncate w-full text-center mt-1">${it.name}</span>
+            </div>
+          `).join('');
+        return `
+          <div class="bg-linen border border-charcoal/12 rounded-2xl p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="inline-block text-[10px] font-medium px-2 py-0.5 rounded-full bg-peach/70 text-charcoal mb-1">${s.sceneTag || currentScene}</span>
+                <h3 class="text-sm font-bold text-charcoal">${s.title}</h3>
+              </div>
+              <button type="button" data-fav-sug="${s.id}" class="shrink-0 px-3 py-1.5 rounded-xl bg-brick text-linen text-[11px] font-medium">
+                ♡ お気に入りに保存
+              </button>
+            </div>
+            <div class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">${thumbs}</div>
+            ${s.reason ? `<p class="text-xs leading-relaxed text-charcoal bg-sand/60 rounded-xl p-2.5">${s.reason}</p>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('[data-fav-sug]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const sug = suggestions.find((x) => x.id === btn.dataset.favSug);
+          if (!sug) return;
+          const fav = {
+            id: 'fav_' + Date.now(),
+            name: sug.title,
+            sceneTag: sug.sceneTag || '',
+            advice: sug.reason || '',
+            itemIds: [...sug.itemIds],
+            createdAt: Date.now(),
+          };
+          outfits.push(fav);
+          await dbPut('outfits', fav);
+          renderFavorites();
+          showToast('お気に入りに保存しました');
+        });
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // Tab 5: Notes / Balance Summary
+    // -------------------------------------------------------------------------
+    function renderBalance() {
+      const cats = ['トップス', 'ボトムス', 'アウター', 'シューズ・小物'];
+      const colorsMap = {
+        'トップス': 'bg-greige',
+        'ボトムス': 'bg-smoky',
+        'アウター': 'bg-terracotta',
+        'シューズ・小物': 'bg-mocha',
+      };
+      const total = Math.max(items.length, 1);
+      document.getElementById('balanceBars').innerHTML = cats.map((cat) => {
+        const count = items.filter((x) => x.category === cat).length;
+        const pct = Math.round((count / total) * 100);
+        return `
+          <div class="space-y-1">
+            <div class="flex justify-between text-[11px]">
+              <span class="font-medium text-charcoal">${cat}</span>
+              <span class="text-muted">${count}点 (${pct}%)</span>
+            </div>
+            <div class="h-2 rounded-full bg-sand overflow-hidden">
+              <div class="h-full ${colorsMap[cat]} rounded-full transition-all duration-300" style="width:${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const colorCounts = {};
+      items.forEach((it) => {
+        const c = (it.color || '未分類').trim();
+        colorCounts[c] = (colorCounts[c] || 0) + 1;
+      });
+      document.getElementById('colorChips').innerHTML = Object.entries(colorCounts)
+        .map(([c, n]) => `<span class="text-[10px] font-medium px-2.5 py-1 rounded-full bg-sand text-charcoal border border-charcoal/10">${c}: ${n}</span>`)
+        .join('');
+    }
+
+    // -------------------------------------------------------------------------
+    // Event Listeners
+    // -------------------------------------------------------------------------
+    function bindEvents() {
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // Category filter tabs
+      document.querySelectorAll('.cat-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentCategory = btn.dataset.cat;
+          document.querySelectorAll('.cat-tab').forEach((b) => {
+            const active = b.dataset.cat === currentCategory;
+            b.className = active
+              ? 'cat-tab shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-medium bg-charcoal text-linen border border-charcoal transition-colors'
+              : 'cat-tab shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-medium bg-linen text-charcoal border border-charcoal/15 transition-colors';
+          });
+          renderArchive();
+        });
+      });
+
+      // Sort & reorder
+      document.getElementById('sortSelect').addEventListener('change', (e) => {
+        currentSort = e.target.value;
+        if (currentSort !== 'manual' && reorderMode) {
+          reorderMode = false;
+          document.getElementById('toggleReorderBtn').textContent = '順番を入れ替え';
+        }
+        renderArchive();
+      });
+
+      document.getElementById('toggleReorderBtn').addEventListener('click', (e) => {
+        if (currentSort !== 'manual') {
+          currentSort = 'manual';
+          document.getElementById('sortSelect').value = 'manual';
+        }
+        reorderMode = !reorderMode;
+        e.target.textContent = reorderMode ? '完了' : '順番を入れ替え';
+        renderArchive();
+      });
+
+      // Detail modal
+      document.getElementById('closeDetailBtn').addEventListener('click', () => closeModal('detailModal'));
+      document.getElementById('detailModal').addEventListener('click', (e) => {
+        if (e.target.id === 'detailModal') closeModal('detailModal');
+      });
+      document.getElementById('editItemBtn').addEventListener('click', () => {
+        if (selectedDetailId) loadItemIntoEditForm(selectedDetailId);
+      });
+      document.getElementById('deleteItemBtn').addEventListener('click', async () => {
+        if (!selectedDetailId) return;
+        items = items.filter((x) => x.id !== selectedDetailId);
+        await dbDelete('items', selectedDetailId);
+        closeModal('detailModal');
+        renderArchive();
+        showToast('削除しました');
+      });
+
+      // Outfit sub-tabs
+      document.getElementById('outfitSubBuild').addEventListener('click', () => {
+        document.getElementById('outfitBuilderPane').classList.remove('hidden');
+        document.getElementById('outfitFavPane').classList.add('hidden');
+        document.getElementById('outfitSubBuild').className = 'flex-1 py-2 rounded-xl text-xs font-medium bg-charcoal text-linen border border-charcoal';
+        document.getElementById('outfitSubFav').className = 'flex-1 py-2 rounded-xl text-xs font-medium bg-linen text-charcoal border border-charcoal/15';
+      });
+      document.getElementById('outfitSubFav').addEventListener('click', () => {
+        document.getElementById('outfitBuilderPane').classList.add('hidden');
+        document.getElementById('outfitFavPane').classList.remove('hidden');
+        document.getElementById('outfitSubFav').className = 'flex-1 py-2 rounded-xl text-xs font-medium bg-charcoal text-linen border border-charcoal';
+        document.getElementById('outfitSubBuild').className = 'flex-1 py-2 rounded-xl text-xs font-medium bg-linen text-charcoal border border-charcoal/15';
+        renderFavorites();
+      });
+
+      document.getElementById('clearOutfitBtn').addEventListener('click', () => {
+        outfitSelection = { 'トップス': null, 'ボトムス': null, 'アウター': null, 'シューズ・小物': null };
+        lastAdvice = '';
+        document.getElementById('adviceBox').classList.add('hidden');
+        renderOutfitSlots();
+      });
+
+      // Save favorite outfit
+      document.getElementById('saveFavoriteBtn').addEventListener('click', () => {
+        const picked = Object.values(outfitSelection).filter(Boolean);
+        if (picked.length === 0) {
+          showToast('1点以上選んでください');
+          return;
+        }
+        document.getElementById('favTitleInput').value = document.getElementById('outfitMoodInput').value.trim();
+        document.getElementById('favNoteInput').value = lastAdvice ? lastAdvice.slice(0, 120) : '';
+        openModal('favSaveModal');
+      });
+
+      document.getElementById('confirmFavSaveBtn').addEventListener('click', async () => {
+        const name = document.getElementById('favTitleInput').value.trim() || 'お気に入りコーデ';
+        const advice = document.getElementById('favNoteInput').value.trim();
+        const fav = {
+          id: 'fav_' + Date.now(),
+          name,
+          sceneTag: document.getElementById('outfitMoodInput').value.trim() || 'カスタム',
+          advice,
+          itemIds: Object.values(outfitSelection).filter(Boolean),
+          createdAt: Date.now(),
+        };
+        outfits.push(fav);
+        await dbPut('outfits', fav);
+        closeModal('favSaveModal');
+        document.getElementById('favTitleInput').value = '';
+        document.getElementById('favNoteInput').value = '';
+        renderFavorites();
+        showToast('お気に入りに保存しました');
+      });
+
+      // Outfit advice
+      document.getElementById('getAdviceBtn').addEventListener('click', async () => {
+        const box = document.getElementById('adviceBox');
+        const content = document.getElementById('adviceContent');
+        const pickedItems = Object.values(outfitSelection)
+          .filter(Boolean)
+          .map((id) => items.find((x) => x.id === id))
+          .filter(Boolean);
+        const mood = document.getElementById('outfitMoodInput').value.trim();
+
+        box.classList.remove('hidden');
+        if (pickedItems.length === 0) {
+          content.textContent = '先にスロットから服を1点以上選択してください。';
+          return;
+        }
+
+        if (!getApiKey()) {
+          const colors = [...new Set(pickedItems.map((i) => i.color || '不明'))].join('・');
+          const summary = `選択中（${pickedItems.length}点）：カラー構成は「${colors}」です。\n全体が暗い場合はインナーや小物で明るさを足すとまとまりやすくなります。\n\n※ Notesタブの Settings で Gemini API Key を設定すると、素材・季節感・手持ち全体のバランスを踏まえた詳細アドバイスが表示されます。`;
+          lastAdvice = summary;
+          content.textContent = summary;
+          return;
+        }
+
+        content.textContent = '確認中...';
+        try {
+          const pickedSummary = pickedItems.map((i) => `・[${i.category}] ${i.brand} ${i.name}（色:${i.color} / 素材:${i.material} / 季節:${i.season}）`).join('\n');
+          const closetSummary = items.map((i) => `[${i.category}] ${i.brand} ${i.name} (${i.color})`).join('\n');
+          const prompt = `あなたは落ち着いたプロのスタイリストです。簡潔で実用的な日本語（AIっぽくない自然な文体）で回答してください。
+シーン・気分: ${mood || '指定なし'}
+選択中のコーデ:
+${pickedSummary}
+
+手持ち一覧:
+${closetSummary}
+
+色バランス、季節感、シルエットの観点から、良い点と具体的な改善提案をまとめてください。`;
+          const text = await callGemini([{ text: prompt }]);
+          lastAdvice = text;
+          content.textContent = text;
+        } catch (err) {
+          content.textContent = `取得できませんでした: ${err.message}`;
+        }
+      });
+
+      // Ideas tab controls
+      document.querySelectorAll('.scene-pill').forEach((pill) => {
+        pill.addEventListener('click', () => {
+          currentScene = pill.dataset.scene;
+          document.querySelectorAll('.scene-pill').forEach((p) => {
+            const active = p.dataset.scene === currentScene;
+            p.className = active
+              ? 'scene-pill px-3 py-1.5 rounded-xl text-xs font-medium bg-charcoal text-linen border border-charcoal transition-colors'
+              : 'scene-pill px-3 py-1.5 rounded-xl text-xs font-medium bg-sand/70 text-charcoal border border-charcoal/15 transition-colors';
+          });
+        });
+      });
+      document.getElementById('generateIdeasBtn').addEventListener('click', generateIdeas);
+      document.getElementById('refreshIdeasBtn').addEventListener('click', generateIdeas);
+      document.getElementById('clearSuggestionsBtn').addEventListener('click', async () => {
+        suggestions = [];
+        await dbClear('suggestions');
+        renderSuggestions();
+        showToast('提案履歴をクリアしました');
+      });
+
+      // Photo uploads (HTML Canvas resize + JPEG compression)
+      document.getElementById('itemPhotoInput').addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        pendingItemPhoto = await compressImage(file, 1000, 0.8);
+        document.getElementById('itemPhotoPreview').innerHTML = `<img src="${pendingItemPhoto}" class="w-full h-full object-cover rounded-xl" />`;
+      });
+
+      document.getElementById('tagPhotoInput').addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        pendingTagPhoto = await compressImage(file, 1000, 0.8);
+        document.getElementById('tagPhotoPreview').innerHTML = `<img src="${pendingTagPhoto}" class="w-full h-full object-cover rounded-xl" />`;
+      });
+
+      // Tag analysis via Gemini API
+      document.getElementById('analyzeTagBtn').addEventListener('click', async () => {
+        if (!pendingTagPhoto) {
+          showToast('洗濯タグの写真を先に選択してください');
+          return;
+        }
+        if (!getApiKey()) {
+          showToast('Notesタブで Gemini API Key を設定してください');
+          return;
+        }
+        const btn = document.getElementById('analyzeTagBtn');
+        const original = btn.textContent;
+        btn.textContent = '解析中...';
+        btn.disabled = true;
+        try {
+          const base64Data = pendingTagPhoto.split(',')[1];
+          const prompt = `この洗濯表示タグから読み取れる情報を抽出し、以下のJSON形式のみで返してください。
+{
+  "category": "トップス | ボトムス | アウター | シューズ・小物 のいずれか",
+  "subcategory": "",
+  "brand": "",
+  "code": "",
+  "name": "",
+  "color": "",
+  "size": "",
+  "material": "",
+  "season": "",
+  "taste": "",
+  "care": ""
+}`;
+          const raw = await callGemini([
+            { text: prompt },
+            { inlineData: { mimeType: 'image/jpeg', data: base64Data } },
+          ], true);
+          const parsed = JSON.parse(raw);
+          if (parsed.category) document.getElementById('fCategory').value = parsed.category;
+          if (parsed.subcategory) document.getElementById('fSubcategory').value = parsed.subcategory;
+          if (parsed.brand) document.getElementById('fBrand').value = parsed.brand;
+          if (parsed.code) document.getElementById('fCode').value = parsed.code;
+          if (parsed.name) document.getElementById('fName').value = parsed.name;
+          if (parsed.color) document.getElementById('fColor').value = parsed.color;
+          if (parsed.size) document.getElementById('fSize').value = parsed.size;
+          if (parsed.material) document.getElementById('fMaterial').value = parsed.material;
+          if (parsed.season) document.getElementById('fSeason').value = parsed.season;
+          if (parsed.taste) document.getElementById('fTaste').value = parsed.taste;
+          if (parsed.care) document.getElementById('fCare').value = parsed.care;
+          showToast('タグから自動入力しました');
+        } catch (err) {
+          showToast(`解析エラー: ${err.message}`);
+        } finally {
+          btn.textContent = original;
+          btn.disabled = false;
+        }
+      });
+
+      // Save / update item
+      document.getElementById('addItemForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('editItemId').value;
+        const maxOrder = items.reduce((m, x) => Math.max(m, x.order ?? 0), -1);
+        const record = {
+          id: editId || String(Date.now()),
+          order: editId ? (items.find((x) => x.id === editId)?.order ?? 0) : maxOrder + 1,
+          category: document.getElementById('fCategory').value,
+          subcategory: document.getElementById('fSubcategory').value.trim(),
+          brand: document.getElementById('fBrand').value.trim(),
+          code: document.getElementById('fCode').value.trim(),
+          name: document.getElementById('fName').value.trim(),
+          color: document.getElementById('fColor').value.trim(),
+          size: document.getElementById('fSize').value.trim(),
+          season: document.getElementById('fSeason').value.trim(),
+          taste: document.getElementById('fTaste').value.trim(),
+          material: document.getElementById('fMaterial').value.trim(),
+          care: document.getElementById('fCare').value.trim(),
+          image: pendingItemPhoto || SAMPLE_SWEAT_SVG,
+          createdAt: editId ? (items.find((x) => x.id === editId)?.createdAt || Date.now()) : Date.now(),
+        };
+
+        if (editId) {
+          const idx = items.findIndex((x) => x.id === editId);
+          if (idx !== -1) items[idx] = record;
+        } else {
+          items.push(record);
+        }
+        await dbPut('items', record);
+        resetAddForm();
+        renderArchive();
+        showToast('保存しました');
+        switchTab('archive');
+      });
+
+      document.getElementById('cancelEditBtn').addEventListener('click', () => {
+        resetAddForm();
+        switchTab('archive');
+      });
+
+      // Shopping consultation
+      document.getElementById('askShoppingBtn').addEventListener('click', async () => {
+        const resBox = document.getElementById('shoppingResult');
+        const q = document.getElementById('shoppingQueryInput').value.trim();
+        resBox.classList.remove('hidden');
+        if (!getApiKey()) {
+          resBox.textContent = '下の Settings で Gemini API Key を設定すると、手持ち服の偏りを踏まえた買い足し相談ができます。';
+          return;
+        }
+        resBox.textContent = '分析中...';
+        try {
+          const closetSummary = items.map((i) => `・[${i.category}] ${i.brand} ${i.name}（色:${i.color} / 季節:${i.season}）`).join('\n');
+          const prompt = `以下はユーザーの手持ちクローゼットです。\n${closetSummary}\n\n質問: ${q || '次に買い足すべき服を優先度順に2〜3点提案してください。'}\n自然な日本語で簡潔にアドバイスしてください。`;
+          resBox.textContent = await callGemini([{ text: prompt }]);
+        } catch (err) {
+          resBox.textContent = `取得できませんでした: ${err.message}`;
+        }
+      });
+
+      // API Key settings (localStorage only)
+      document.getElementById('saveApiKeyBtn').addEventListener('click', () => {
+        const val = document.getElementById('apiKeyInput').value.trim();
+        if (val) {
+          localStorage.setItem(API_KEY_STORAGE, val);
+          document.getElementById('apiKeyStatus').textContent = '設定済み（この端末のブラウザにのみ保存されています）';
+          showToast('APIキーを保存しました');
+        } else {
+          localStorage.removeItem(API_KEY_STORAGE);
+          document.getElementById('apiKeyStatus').textContent = '未設定（手動登録・並び替え・自動提案・お気に入り保存はそのまま使えます）';
+          showToast('APIキーをクリアしました');
+        }
+      });
+
+      // Export JSON backup
+      document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        const payload = {
+          app: 'ARCHIVE',
+          schemaVersion: SCHEMA_VERSION,
+          exportedAt: new Date().toISOString(),
+          items,
+          outfits,
+          suggestions,
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `archive_closet_backup_${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('バックアップを書き出しました');
+      });
+
+      // Import JSON backup
+      document.getElementById('importJsonInput').addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const data = JSON.parse(text);
+          if (!Array.isArray(data.items)) throw new Error('形式が正しくありません');
+          items = data.items;
+          outfits = Array.isArray(data.outfits) ? data.outfits : (Array.isArray(data.favorites) ? data.favorites : []);
+          suggestions = Array.isArray(data.suggestions) ? data.suggestions : [];
+          await dbClear('items');
+          await dbClear('outfits');
+          await dbClear('suggestions');
+          for (const it of items) await dbPut('items', it);
+          for (const fv of outfits) await dbPut('outfits', fv);
+          for (const sg of suggestions) await dbPut('suggestions', sg);
+          renderArchive();
+          renderFavorites();
+          renderSuggestions();
+          renderBalance();
+          showToast('バックアップを読み込みました');
+        } catch (err) {
+          showToast(`読み込み失敗: ${err.message}`);
+        } finally {
+          e.target.value = '';
+        }
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // App Initialization
+    // -------------------------------------------------------------------------
+    async function init() {
+      try {
+        db = await openDB();
+        items = await dbGetAll('items');
+        outfits = await dbGetAll('outfits');
+        suggestions = await dbGetAll('suggestions');
+      } catch (e) {
+        items = [];
+        outfits = [];
+        suggestions = [];
+      }
+
+      if (items.length === 0) {
+        items = [...INITIAL_ITEMS];
+        for (const it of items) await dbPut('items', it);
+      }
+
+      const savedKey = getApiKey();
+      if (savedKey) {
+        document.getElementById('apiKeyInput').value = savedKey;
+        document.getElementById('apiKeyStatus').textContent = '設定済み（この端末のブラウザにのみ保存されています）';
+      }
+
+      bindEvents();
+      renderArchive();
+      renderOutfitSlots();
+      renderFavorites();
+      renderSuggestions();
+      renderBalance();
+      updateSaveStatusUI();
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
