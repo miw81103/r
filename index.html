@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ARCHIVE — Digital Closet v1.2</title>
+  <title>ARCHIVE — Digital Closet v1.3</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -130,7 +130,7 @@
     <header class="sticky top-0 z-30 bg-sand/95 backdrop-blur-sm border-b border-charcoal/10 px-4 sm:px-6 h-14 flex items-center justify-between">
       <div class="flex items-baseline gap-2.5">
         <h1 class="text-base font-bold tracking-[0.16em] text-charcoal">ARCHIVE</h1>
-        <span class="text-[11px] font-medium text-muted tracking-wider">v1.2</span>
+        <span class="text-[11px] font-medium text-muted tracking-wider">v1.3</span>
       </div>
       <div class="flex items-center gap-2">
         <span id="headerSaved" class="hidden sm:inline-block text-[11px] text-muted bg-peach/50 border border-charcoal/10 px-2.5 py-1 rounded-xl">保存: —</span>
@@ -289,14 +289,47 @@
               <div id="tagPhotoPreview" class="aspect-square rounded-2xl border border-dashed border-charcoal/25 bg-sand/60 flex flex-col items-center justify-center p-2 text-center overflow-hidden">
                 <svg class="w-6 h-6 text-muted mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
                 <span class="text-[11px] font-medium text-charcoal">洗濯タグ（任意）</span>
-                <span class="text-[10px] text-muted">自動入力用</span>
+                <span class="text-[10px] text-muted">最大4枚まで追加可</span>
               </div>
             </label>
+          </div>
+
+          <!-- Multi-photo Tag Strip (up to 4 photos) -->
+          <div id="tagGalleryWrap" class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-medium text-muted">添付タグ写真 (<span id="tagPhotoCount">0</span>/4)</span>
+              <div class="flex items-center gap-2">
+                <button id="addMoreTagBtn" type="button" class="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-sand border border-charcoal/15 text-charcoal">+ 追加</button>
+                <button id="clearTagsBtn" type="button" class="text-[11px] text-muted underline underline-offset-2 hidden">全削除</button>
+              </div>
+            </div>
+            <div id="tagGallery" class="flex gap-2 overflow-x-auto no-scrollbar pb-1 min-h-[16px]"></div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 px-1">
+            <label class="flex items-center gap-1.5 text-[11px] text-muted cursor-pointer select-none">
+              <input id="overwriteAutoFillCheckbox" type="checkbox" class="rounded border-charcoal/30 text-charcoal" />
+              <span>入力済みの項目も上書きする</span>
+            </label>
+            <span class="text-[10px] text-muted">タイムアウト: 20秒</span>
           </div>
 
           <button id="analyzeTagBtn" type="button" class="w-full py-2.5 rounded-xl bg-mocha/40 border border-charcoal/15 text-xs font-medium text-charcoal">
             タグを自動解析して入力
           </button>
+
+          <!-- In-App Web Product Matches (Google Search Grounding + External Fallback) -->
+          <div id="productMatchesBox" class="hidden bg-sand/70 border border-charcoal/15 rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <span class="text-[10px] font-bold tracking-wider uppercase text-brick">Web Product Matches</span>
+                <p id="productMatchesMeta" class="text-[10px] text-muted"></p>
+              </div>
+              <button id="closeMatchesBtn" type="button" class="text-[11px] text-muted">閉じる</button>
+            </div>
+            <div id="productMatchesList" class="space-y-2"></div>
+            <div id="externalSearchLinks" class="flex flex-wrap gap-1.5 pt-2 border-t border-charcoal/10"></div>
+          </div>
 
           <form id="addItemForm" class="space-y-3 pt-1">
             <input type="hidden" id="editItemId" value="" />
@@ -395,7 +428,7 @@
         <div class="bg-linen border border-charcoal/12 rounded-2xl p-4 space-y-3">
           <div class="flex items-center justify-between">
             <h2 class="text-xs font-bold tracking-wider uppercase text-charcoal">Settings</h2>
-            <span class="text-[10px] font-medium text-muted">v1.2 / schemaVersion: 2</span>
+            <span class="text-[10px] font-medium text-muted">v1.3 / schemaVersion: 2</span>
           </div>
 
           <div class="bg-sand/60 border border-charcoal/10 rounded-xl px-3 py-2.5 text-[11px] text-charcoal flex flex-wrap gap-x-4 gap-y-1">
@@ -425,12 +458,14 @@
             </div>
             <div class="flex gap-2">
               <select id="geminiModelSelect" class="flex-1 text-xs bg-sand/60 border border-charcoal/15 rounded-xl px-3 py-2 outline-none text-charcoal">
-                <option value="gemini-2.5-flash">gemini-2.5-flash</option>
-                <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
-                <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+                <option value="gemini-3.8-flash">gemini-3.8-flash</option>
+                <option value="gemini-4-hydrogen">gemini-4-hydrogen</option>
               </select>
               <input id="geminiModelCustom" type="text" placeholder="手動指定（任意）" class="w-36 sm:w-44 text-xs bg-sand/60 border border-charcoal/15 rounded-xl px-2.5 py-2 outline-none" />
             </div>
+            <p id="modelStatus" class="text-[10px] text-muted">現在のモデル: gemini-3.5-flash-lite（404時は自動フォールバック）</p>
+          </div>
             <p id="modelStatus" class="text-[10px] text-muted">現在のモデル: gemini-2.5-flash（404時は自動フォールバック）</p>
           </div>
 
@@ -589,9 +624,9 @@
     const API_KEY_STORAGE = 'archive_gemini_api_key';
     const MODEL_STORAGE = 'archive_gemini_model';
     const LAST_SAVED_STORAGE = 'archive_last_saved';
-    const DEFAULT_MODEL = 'gemini-2.5-flash';
-
-    const SAMPLE_SWEAT_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent(`
+    const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+    const MAX_TAG_PHOTOS = 4;
+    const REQUEST_TIMEOUT_MS = 20000;
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
         <rect width="400" height="400" fill="#EADED4"/>
         <path d="M145 95 Q200 120 255 95 L325 140 L300 265 L268 265 L268 310 L132 310 L132 265 L100 265 L75 140 Z" fill="#1E1B18"/>
@@ -654,7 +689,7 @@
     };
 
     let pendingItemPhoto = '';
-    let pendingTagPhoto = '';
+    let pendingTagPhotos = [];
 
     // -------------------------------------------------------------------------
     // Toast & Save Status
@@ -900,10 +935,11 @@
         const name = (m.name || '').toLowerCase();
         if (!name.includes('gemini')) return -100;
         let s = 0;
-        if (name.includes('2.5')) s += 40;
-        if (name.includes('2.0')) s += 30;
+        if (name.includes('3.5-flash-lite')) s += 80;
+        if (name.includes('flash-lite')) s += 55;
+        if (name.includes('3.8-flash')) s += 45;
         if (name.includes('flash')) s += 25;
-        if (!name.includes('lite')) s += 5;
+        if (name.includes('2.5-flash') && !name.includes('lite')) s -= 20;
         if (name.includes('exp') || name.includes('preview')) s -= 10;
         if (name.includes('deprecated') || name.includes('1.0') || name.includes('pro-vision')) s -= 50;
         return s;
@@ -912,76 +948,76 @@
       supported.sort((a, b) => score(b) - score(a));
       return normalizeModelName(supported[0].name);
     }
-
-    async function fetchAvailableModels(forceRefresh = false) {
-      const key = getApiKey();
-      if (!key) throw new Error('NO_API_KEY');
-      if (sessionModelsCache && !forceRefresh) return sessionModelsCache;
-
-      const endpoints = [
-        `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`,
-        `https://generativelanguage.googleapis.com/v1/models?key=${encodeURIComponent(key)}`,
-      ];
-
-      let lastErr = null;
-      for (const url of endpoints) {
-        try {
-          const res = await fetch(url);
-          if (!res.ok) {
-            lastErr = new Error(`ListModels HTTP ${res.status}`);
-            continue;
-          }
-          const data = await res.json();
-          const list = (data.models || []).filter((m) =>
-            Array.isArray(m.supportedGenerationMethods) &&
-            m.supportedGenerationMethods.includes('generateContent')
-          );
-          if (list.length > 0) {
-            sessionModelsCache = list;
-            return list;
-          }
-        } catch (e) {
-          lastErr = e;
+    async function fetchWithTimeout(url, options = {}, timeoutMs = REQUEST_TIMEOUT_MS) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: controller.signal });
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          throw new Error(`タイムアウト (${Math.round(timeoutMs / 1000)}秒)`);
         }
+        throw err;
+      } finally {
+        clearTimeout(timer);
       }
-      throw lastErr || new Error('利用可能なモデル一覧を取得できませんでした');
     }
 
-    async function tryGenerateContent(apiVersion, model, parts, jsonMode) {
+    async function tryGenerateContent(apiVersion, model, parts, jsonMode, useSearchGrounding = false) {
       const key = getApiKey();
       const url = `https://generativelanguage.googleapis.com/${apiVersion}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
       const payload = { contents: [{ parts }] };
-      if (jsonMode) {
+      if (jsonMode && !useSearchGrounding) {
         payload.generationConfig = { responseMimeType: 'application/json' };
       }
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
+      if (useSearchGrounding) {
+        payload.tools = [{ google_search: {} }];
+      }
+      let res;
+      try {
+        res = await fetchWithTimeout(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+      } catch (err) {
+        return { ok: false, status: 408, errMsg: err.message, data: null, groundingChunks: [] };
+      }
       let errMsg = '';
       if (!res.ok) {
         try {
           const errJson = await res.json();
           errMsg = errJson?.error?.message || '';
         } catch (_) {}
+        return { ok: false, status: res.status, errMsg, data: null, groundingChunks: [] };
       }
-      return { ok: res.ok, status: res.status, errMsg, data: res.ok ? await res.json() : null };
+      const data = await res.json();
+      const candidate = data?.candidates?.[0];
+      const chunks = candidate?.groundingMetadata?.groundingChunks || [];
+      return { ok: true, status: res.status, errMsg: '', data, groundingChunks: chunks };
     }
 
-    async function callGeminiWithFallback(parts, jsonMode = false) {
+    async function callGeminiWithFallback(parts, jsonMode = false, useSearchGrounding = false) {
       const key = getApiKey();
       if (!key) throw new Error('NO_API_KEY');
 
       const primaryModel = getConfiguredModel();
       const tried = [];
 
+      const extractResponse = (res) => {
+        const text = res.data?.candidates?.[0]?.content?.parts
+          ?.map((p) => p.text || '')
+          .join('\n')
+          .trim();
+        return { text: text || '', groundingChunks: res.groundingChunks || [] };
+      };
+
       // 1. Primary model on v1beta
       tried.push(`v1beta/${primaryModel}`);
-      let res = await tryGenerateContent('v1beta', primaryModel, parts, jsonMode);
+      let res = await tryGenerateContent('v1beta', primaryModel, parts, jsonMode, useSearchGrounding);
       if (res.ok) {
-        const text = res.data?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (text) return text;
+        const extracted = extractResponse(res);
+        if (extracted.text) return extracted;
       }
 
       // 2. On 404, query ListModels (cached per session), pick best model, retry v1beta then v1
@@ -995,18 +1031,18 @@
 
         const candidates = [];
         if (discoveredModel && discoveredModel !== primaryModel) candidates.push(discoveredModel);
-        if (primaryModel !== 'gemini-2.5-flash') candidates.push('gemini-2.5-flash');
-        if (primaryModel !== 'gemini-2.5-flash-lite') candidates.push('gemini-2.5-flash-lite');
+        if (primaryModel !== DEFAULT_MODEL) candidates.push(DEFAULT_MODEL);
+        if (primaryModel !== 'gemini-3.8-flash') candidates.push('gemini-3.8-flash');
 
         for (const cand of candidates) {
           tried.push(`v1beta/${cand}`);
-          res = await tryGenerateContent('v1beta', cand, parts, jsonMode);
+          res = await tryGenerateContent('v1beta', cand, parts, jsonMode, useSearchGrounding);
           if (res.ok) {
             localStorage.setItem(MODEL_STORAGE, cand);
             syncModelUI(cand);
             setModelStatus(`自動切替済み: ${cand}（前回404から復旧）`);
-            const text = res.data?.candidates?.[0]?.content?.parts?.[0]?.text;
-            if (text) return text;
+            const extracted = extractResponse(res);
+            if (extracted.text) return extracted;
           }
         }
 
@@ -1016,13 +1052,13 @@
           : [primaryModel];
         for (const target of v1Targets) {
           tried.push(`v1/${target}`);
-          res = await tryGenerateContent('v1', target, parts, jsonMode);
+          res = await tryGenerateContent('v1', target, parts, jsonMode, useSearchGrounding);
           if (res.ok) {
             localStorage.setItem(MODEL_STORAGE, target);
             syncModelUI(target);
             setModelStatus(`自動切替済み: v1/${target}（前回404から復旧）`);
-            const text = res.data?.candidates?.[0]?.content?.parts?.[0]?.text;
-            if (text) return text;
+            const extracted = extractResponse(res);
+            if (extracted.text) return extracted;
           }
         }
       }
@@ -1257,7 +1293,9 @@
       document.getElementById('addItemForm').reset();
       document.getElementById('editItemId').value = '';
       pendingItemPhoto = '';
-      pendingTagPhoto = '';
+      pendingTagPhotos = [];
+      renderTagGallery();
+      document.getElementById('productMatchesBox').classList.add('hidden');
       document.getElementById('itemPhotoPreview').innerHTML = `
         <svg class="w-6 h-6 text-muted mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
         <span class="text-[11px] font-medium text-charcoal">服の写真</span>
@@ -1444,7 +1482,7 @@
 手持ち服:
 ${JSON.stringify(closetData)}`;
           const raw = await callGeminiWithFallback([{ text: prompt }], true);
-          const parsed = parseJsonLoose(raw);
+          const parsed = parseJsonLoose(raw.text);
           if (Array.isArray(parsed) && parsed.length > 0) {
             generated = parsed.map((p, idx) => ({
               id: `sug_${Date.now()}_${idx}`,
@@ -1623,167 +1661,141 @@ ${JSON.stringify(closetData)}`;
         if (!item) return;
         try {
           const compressed = await compressImage(file, 1000, 0.8);
-          item.image = compressed;
-          await dbPut('items', item);
-          document.getElementById('dImageWrap').innerHTML = `<img src="${item.image}" alt="${item.name}" class="w-full h-full object-contain bg-[#EADED4]" />`;
-          renderArchive();
-          showToast('写真を変更して保存しました');
-        } catch (_) {
-          showToast('写真の読み込みに失敗しました');
-        } finally {
-          e.target.value = '';
-        }
-      });
+      // Multi-photo tag upload helpers (up to 4 photos)
+      function renderTagGallery() {
+        const gallery = document.getElementById('tagGallery');
+        const countEl = document.getElementById('tagPhotoCount');
+        const clearBtn = document.getElementById('clearTagsBtn');
+        const addMoreBtn = document.getElementById('addMoreTagBtn');
+        const preview = document.getElementById('tagPhotoPreview');
 
-      document.getElementById('editItemBtn').addEventListener('click', () => {
-        if (selectedDetailId) loadItemIntoEditForm(selectedDetailId);
-      });
-      document.getElementById('deleteItemBtn').addEventListener('click', async () => {
-        if (!selectedDetailId) return;
-        items = items.filter((x) => x.id !== selectedDetailId);
-        await dbDelete('items', selectedDetailId);
-        closeModal('detailModal');
-        renderArchive();
-        showToast('削除しました');
-      });
+        countEl.textContent = String(pendingTagPhotos.length);
+        clearBtn.classList.toggle('hidden', pendingTagPhotos.length === 0);
+        addMoreBtn.disabled = pendingTagPhotos.length >= MAX_TAG_PHOTOS;
 
-      // Outfit sub-tabs
-      document.getElementById('outfitSubBuild').addEventListener('click', () => {
-        document.getElementById('outfitBuilderPane').classList.remove('hidden');
-        document.getElementById('outfitFavPane').classList.add('hidden');
-        document.getElementById('outfitSubBuild').className = 'flex-1 py-2 rounded-xl text-xs font-medium bg-charcoal text-linen border border-charcoal';
-        document.getElementById('outfitSubFav').className = 'flex-1 py-2 rounded-xl text-xs font-medium bg-linen text-charcoal border border-charcoal/15';
-      });
-      document.getElementById('outfitSubFav').addEventListener('click', () => {
-        document.getElementById('outfitBuilderPane').classList.add('hidden');
-        document.getElementById('outfitFavPane').classList.remove('hidden');
-        document.getElementById('outfitSubFav').className = 'flex-1 py-2 rounded-xl text-xs font-medium bg-charcoal text-linen border border-charcoal';
-        document.getElementById('outfitSubBuild').className = 'flex-1 py-2 rounded-xl text-xs font-medium bg-linen text-charcoal border border-charcoal/15';
-        renderFavorites();
-      });
-
-      document.getElementById('clearOutfitBtn').addEventListener('click', () => {
-        outfitSelection = { 'トップス': null, 'ボトムス': null, 'アウター': null, 'シューズ・小物': null };
-        lastAdvice = '';
-        document.getElementById('adviceBox').classList.add('hidden');
-        renderOutfitSlots();
-      });
-
-      document.getElementById('saveFavoriteBtn').addEventListener('click', () => {
-        const picked = Object.values(outfitSelection).filter(Boolean);
-        if (picked.length === 0) {
-          showToast('1点以上選んでください');
-          return;
-        }
-        document.getElementById('favTitleInput').value = document.getElementById('outfitMoodInput').value.trim();
-        document.getElementById('favNoteInput').value = lastAdvice ? lastAdvice.slice(0, 120) : '';
-        openModal('favSaveModal');
-      });
-
-      document.getElementById('confirmFavSaveBtn').addEventListener('click', async () => {
-        const name = document.getElementById('favTitleInput').value.trim() || 'お気に入りコーデ';
-        const advice = document.getElementById('favNoteInput').value.trim();
-        const fav = {
-          id: 'fav_' + Date.now(),
-          name,
-          sceneTag: document.getElementById('outfitMoodInput').value.trim() || 'カスタム',
-          advice,
-          itemIds: Object.values(outfitSelection).filter(Boolean),
-          createdAt: Date.now(),
-        };
-        outfits.push(fav);
-        await dbPut('outfits', fav);
-        closeModal('favSaveModal');
-        document.getElementById('favTitleInput').value = '';
-        document.getElementById('favNoteInput').value = '';
-        renderFavorites();
-        showToast('お気に入りに保存しました');
-      });
-
-      document.getElementById('getAdviceBtn').addEventListener('click', async () => {
-        const box = document.getElementById('adviceBox');
-        const content = document.getElementById('adviceContent');
-        const pickedItems = Object.values(outfitSelection)
-          .filter(Boolean)
-          .map((id) => items.find((x) => x.id === id))
-          .filter(Boolean);
-        const mood = document.getElementById('outfitMoodInput').value.trim();
-
-        box.classList.remove('hidden');
-        if (pickedItems.length === 0) {
-          content.textContent = '先にスロットから服を1点以上選択してください。';
+        if (pendingTagPhotos.length === 0) {
+          preview.innerHTML = `
+            <svg class="w-6 h-6 text-muted mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+            <span class="text-[11px] font-medium text-charcoal">洗濯タグ（任意）</span>
+            <span class="text-[10px] text-muted">最大4枚まで追加可</span>`;
+          gallery.innerHTML = '';
           return;
         }
 
-        if (!getApiKey()) {
-          const colors = [...new Set(pickedItems.map((i) => i.color || '不明'))].join('・');
-          const summary = `選択中（${pickedItems.length}点）：カラー構成は「${colors}」です。\n全体が暗い場合はインナーや小物で明るさを足すとまとまりやすくなります。\n\n※ Notesタブの Settings で Gemini API Key を設定すると、素材・季節感・手持ち全体のバランスを踏まえた詳細アドバイスが表示されます。`;
-          lastAdvice = summary;
-          content.textContent = summary;
-          return;
-        }
+        preview.innerHTML = `<img src="${pendingTagPhotos[0]}" class="w-full h-full object-cover rounded-xl" />`;
+        gallery.innerHTML = pendingTagPhotos.map((src, idx) => `
+          <div class="relative w-16 h-16 shrink-0 rounded-xl overflow-hidden border border-charcoal/15 bg-sand">
+            <img src="${src}" alt="タグ ${idx + 1}" class="w-full h-full object-cover" />
+            <button type="button" data-remove-tag="${idx}" aria-label="タグ写真を削除" class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-charcoal/80 text-linen text-[11px] font-bold flex items-center justify-center">×</button>
+          </div>
+        `).join('');
 
-        content.textContent = '確認中...';
-        try {
-          const pickedSummary = pickedItems.map((i) => `・[${i.category}] ${i.brand} ${i.name}（色:${i.color} / 素材:${i.material} / 季節:${i.season}）`).join('\n');
-          const closetSummary = items.map((i) => `[${i.category}] ${i.brand} ${i.name} (${i.color})`).join('\n');
-          const prompt = `あなたは落ち着いたプロのスタイリストです。簡潔で実用的な日本語（AIっぽくない自然な文体）で回答してください。
-シーン・気分: ${mood || '指定なし'}
-選択中のコーデ:
-${pickedSummary}
-
-手持ち一覧:
-${closetSummary}
-
-色バランス、季節感、シルエットの観点から、良い点と具体的な改善提案をまとめてください。`;
-          const text = await callGeminiWithFallback([{ text: prompt }]);
-          lastAdvice = text;
-          content.textContent = text;
-        } catch (err) {
-          content.textContent = `取得できませんでした: ${err.message}`;
-        }
-      });
-
-      // Ideas tab
-      document.querySelectorAll('.scene-pill').forEach((pill) => {
-        pill.addEventListener('click', () => {
-          currentScene = pill.dataset.scene;
-          document.querySelectorAll('.scene-pill').forEach((p) => {
-            const active = p.dataset.scene === currentScene;
-            p.className = active
-              ? 'scene-pill px-3 py-1.5 rounded-xl text-xs font-medium bg-charcoal text-linen border border-charcoal transition-colors'
-              : 'scene-pill px-3 py-1.5 rounded-xl text-xs font-medium bg-sand/70 text-charcoal border border-charcoal/15 transition-colors';
+        gallery.querySelectorAll('[data-remove-tag]').forEach((btn) => {
+          btn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            const idx = Number(btn.dataset.removeTag);
+            pendingTagPhotos.splice(idx, 1);
+            renderTagGallery();
           });
         });
-      });
-      document.getElementById('generateIdeasBtn').addEventListener('click', generateIdeas);
-      document.getElementById('refreshIdeasBtn').addEventListener('click', generateIdeas);
-      document.getElementById('clearSuggestionsBtn').addEventListener('click', async () => {
-        suggestions = [];
-        await dbClear('suggestions');
-        renderSuggestions();
-        showToast('提案履歴をクリアしました');
-      });
+      }
 
-      // Photo uploads
-      document.getElementById('itemPhotoInput').addEventListener('change', async (e) => {
-        const file = e.target.files?.[0];
+      async function appendTagPhoto(file) {
         if (!file) return;
-        pendingItemPhoto = await compressImage(file, 1000, 0.8);
-        document.getElementById('itemPhotoPreview').innerHTML = `<img src="${pendingItemPhoto}" class="w-full h-full object-cover rounded-xl" />`;
+        if (pendingTagPhotos.length >= MAX_TAG_PHOTOS) {
+          showToast(`タグ写真は最大${MAX_TAG_PHOTOS}枚までです`);
+          return;
+        }
+        const compressed = await compressImage(file, 1000, 0.8);
+        pendingTagPhotos.push(compressed);
+        renderTagGallery();
+      }
+
+      function renderExternalSearchLinks(brand, code, name) {
+        const query = [brand, code, name].filter(Boolean).join(' ').trim() || '服 品番';
+        const enc = encodeURIComponent(query);
+        const links = [
+          { label: 'Google画像検索', url: `https://www.google.com/search?tbm=isch&q=${enc}` },
+          { label: 'Web検索', url: `https://www.google.com/search?q=${enc}` },
+          { label: 'ZOZOTOWN', url: `https://zozo.jp/search/?p_keyv=${enc}` },
+          { label: 'メルカリ', url: `https://jp.mercari.com/search?keyword=${enc}` },
+        ];
+        document.getElementById('externalSearchLinks').innerHTML = links.map((l) => `
+          <a href="${l.url}" target="_blank" rel="noopener noreferrer" class="text-[10px] font-medium px-2.5 py-1 rounded-lg bg-linen border border-charcoal/15 text-charcoal hover:bg-peach/60">${l.label}</a>
+        `).join('');
+      }
+
+      function renderProductMatches(matches, metaText, brand, code, name) {
+        const box = document.getElementById('productMatchesBox');
+        const list = document.getElementById('productMatchesList');
+        const meta = document.getElementById('productMatchesMeta');
+        meta.textContent = metaText || '';
+
+        if (!matches || matches.length === 0) {
+          list.innerHTML = `<p class="text-[11px] text-muted">アプリ内検索では一致候補が見つかりませんでした。下の外部検索からお探しください。</p>`;
+        } else {
+          list.innerHTML = matches.map((m, i) => `
+            <div class="bg-linen border border-charcoal/10 rounded-xl p-2.5 flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-charcoal truncate">${m.title || '商品候補'}</p>
+                <p class="text-[10px] text-muted truncate">${[m.source, m.price].filter(Boolean).join(' · ') || 'Web検索結果'}</p>
+                ${m.url ? `<a href="${m.url}" target="_blank" rel="noopener noreferrer" class="text-[10px] text-brick underline underline-offset-2 break-all">ページを開く</a>` : ''}
+              </div>
+              <button type="button" data-apply-title="${i}" class="shrink-0 text-[10px] font-medium px-2.5 py-1.5 rounded-lg bg-charcoal text-linen">
+                商品名に反映
+              </button>
+            </div>
+          `).join('');
+
+          list.querySelectorAll('[data-apply-title]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const m = matches[Number(btn.dataset.applyTitle)];
+              if (m?.title) {
+                document.getElementById('fName').value = m.title;
+                showToast('商品名に反映しました');
+              }
+            });
+          });
+        }
+
+        renderExternalSearchLinks(brand, code, name);
+        box.classList.remove('hidden');
+      }
+
+      document.getElementById('addMoreTagBtn').addEventListener('click', () => {
+        document.getElementById('tagPhotoInput').click();
+      });
+      document.getElementById('clearTagsBtn').addEventListener('click', () => {
+        pendingTagPhotos = [];
+        renderTagGallery();
+      });
+      document.getElementById('closeMatchesBtn').addEventListener('click', () => {
+        document.getElementById('productMatchesBox').classList.add('hidden');
       });
 
       document.getElementById('tagPhotoInput').addEventListener('change', async (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
-        pendingTagPhoto = await compressImage(file, 1000, 0.8);
-        document.getElementById('tagPhotoPreview').innerHTML = `<img src="${pendingTagPhoto}" class="w-full h-full object-cover rounded-xl" />`;
+        try {
+          await appendTagPhoto(file);
+        } finally {
+          e.target.value = '';
+        }
       });
 
-      // Tag analysis via Gemini API with fallback
+      function applyFieldValue(elId, val, overwrite) {
+        if (!val) return;
+        const el = document.getElementById(elId);
+        if (!el) return;
+        if (overwrite || !el.value.trim()) {
+          el.value = val;
+        }
+      }
+
+      // Tag analysis via Gemini API (multi-photo + 20s timeout + smart auto-fill + Search Grounding)
       document.getElementById('analyzeTagBtn').addEventListener('click', async () => {
-        if (!pendingTagPhoto) {
-          showToast('洗濯タグの写真を先に選択してください');
+        if (pendingTagPhotos.length === 0 && !pendingItemPhoto) {
+          showToast('洗濯タグまたは服の写真を先に選択してください');
           return;
         }
         if (!getApiKey()) {
@@ -1792,11 +1804,12 @@ ${closetSummary}
         }
         const btn = document.getElementById('analyzeTagBtn');
         const original = btn.textContent;
-        btn.textContent = '解析中...';
+        btn.textContent = '解析中...（最大20秒）';
         btn.disabled = true;
         try {
-          const base64Data = pendingTagPhoto.split(',')[1];
-          const prompt = `この洗濯表示タグから読み取れる情報を抽出し、以下のJSON形式のみで返してください。
+          const overwrite = document.getElementById('overwriteAutoFillCheckbox').checked;
+          const parts = [{
+            text: `添付された複数枚のタグ写真・服の写真から情報を統合して抽出し、以下のJSON形式のみで返してください。商品名はブランド・品番・特徴から推定して補完してください。
 {
   "category": "トップス | ボトムス | アウター | シューズ・小物 のいずれか",
   "subcategory": "",
@@ -1809,24 +1822,49 @@ ${closetSummary}
   "season": "",
   "taste": "",
   "care": ""
-}`;
-          const raw = await callGeminiWithFallback([
-            { text: prompt },
-            { inlineData: { mimeType: 'image/jpeg', data: base64Data } },
-          ], true);
-          const parsed = parseJsonLoose(raw);
-          if (parsed.category) document.getElementById('fCategory').value = parsed.category;
-          if (parsed.subcategory) document.getElementById('fSubcategory').value = parsed.subcategory;
-          if (parsed.brand) document.getElementById('fBrand').value = parsed.brand;
-          if (parsed.code) document.getElementById('fCode').value = parsed.code;
-          if (parsed.name) document.getElementById('fName').value = parsed.name;
-          if (parsed.color) document.getElementById('fColor').value = parsed.color;
-          if (parsed.size) document.getElementById('fSize').value = parsed.size;
-          if (parsed.material) document.getElementById('fMaterial').value = parsed.material;
-          if (parsed.season) document.getElementById('fSeason').value = parsed.season;
-          if (parsed.taste) document.getElementById('fTaste').value = parsed.taste;
-          if (parsed.care) document.getElementById('fCare').value = parsed.care;
+}`
+          }];
+          if (pendingItemPhoto) {
+            parts.push({ inlineData: { mimeType: 'image/jpeg', data: pendingItemPhoto.split(',')[1] } });
+          }
+          for (const src of pendingTagPhotos) {
+            parts.push({ inlineData: { mimeType: 'image/jpeg', data: src.split(',')[1] } });
+          }
+
+          const raw = await callGeminiWithFallback(parts, true);
+          const parsed = parseJsonLoose(raw.text);
+          applyFieldValue('fCategory', parsed.category, overwrite);
+          applyFieldValue('fSubcategory', parsed.subcategory, overwrite);
+          applyFieldValue('fBrand', parsed.brand, overwrite);
+          applyFieldValue('fCode', parsed.code, overwrite);
+          applyFieldValue('fName', parsed.name, overwrite);
+          applyFieldValue('fColor', parsed.color, overwrite);
+          applyFieldValue('fSize', parsed.size, overwrite);
+          applyFieldValue('fMaterial', parsed.material, overwrite);
+          applyFieldValue('fSeason', parsed.season, overwrite);
+          applyFieldValue('fTaste', parsed.taste, overwrite);
+          applyFieldValue('fCare', parsed.care, overwrite);
           showToast('タグから自動入力しました');
+
+          // In-app web product match with Google Search Grounding + fallback
+          const brand = document.getElementById('fBrand').value.trim();
+          const code = document.getElementById('fCode').value.trim();
+          const name = document.getElementById('fName').value.trim();
+          const queryLabel = [brand, code, name].filter(Boolean).join(' ');
+          if (queryLabel) {
+            try {
+              const searchPrompt = `アパレル商品「${queryLabel}」の正規商品名、販売ストア/サイト名、価格目安を日本語で簡潔に調査してください。`;
+              const gRes = await callGeminiWithFallback([{ text: searchPrompt }], false, true);
+              const matches = (gRes.groundingChunks || [])
+                .map((c) => c.web)
+                .filter((w) => w && w.uri)
+                .slice(0, 4)
+                .map((w) => ({ title: w.title || queryLabel, source: new URL(w.uri).hostname, price: '', url: w.uri }));
+              renderProductMatches(matches, `Google検索グラウンディング: ${queryLabel}`, brand, code, name);
+            } catch (_) {
+              renderProductMatches([], `外部検索フォールバック: ${queryLabel}`, brand, code, name);
+            }
+          }
         } catch (err) {
           showToast(err.message);
         } finally {
@@ -1889,7 +1927,8 @@ ${closetSummary}
         try {
           const closetSummary = items.map((i) => `・[${i.category}] ${i.brand} ${i.name}（色:${i.color} / 季節:${i.season}）`).join('\n');
           const prompt = `以下はユーザーの手持ちクローゼットです。\n${closetSummary}\n\n質問: ${q || '次に買い足すべき服を優先度順に2〜3点提案してください。'}\n自然な日本語で簡潔にアドバイスしてください。`;
-          resBox.textContent = await callGeminiWithFallback([{ text: prompt }]);
+          const out = await callGeminiWithFallback([{ text: prompt }]);
+          resBox.textContent = out.text;
         } catch (err) {
           resBox.textContent = `取得できませんでした: ${err.message}`;
         }
@@ -2047,6 +2086,7 @@ ${closetSummary}
 
       updateApiKeyUI(false);
       syncModelUI(getConfiguredModel());
+      renderTagGallery();
 
       bindEvents();
       renderArchive();
